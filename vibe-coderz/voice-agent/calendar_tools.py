@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -24,6 +25,8 @@ class CalConfig:
     username: str = ""
     event_type_slug: str = ""
     event_type_id: int | None = None
+    api_base: str = "https://api.cal.com"
+    timeout: float = 12
 
     @classmethod
     def from_env(cls) -> "CalConfig | None":
@@ -34,7 +37,19 @@ class CalConfig:
         event_id = int(raw_id) if raw_id.isdigit() else None
         if not api_key or not (event_id or (username and slug)):
             return None
-        return cls(api_key=api_key, username=username, event_type_slug=slug, event_type_id=event_id)
+        base, timeout = "https://api.cal.com", 12
+        if os.getenv("CAL_PROVIDER_MODE") == "emulated":
+            base = os.getenv("CAL_API_BASE_URL", "http://127.0.0.1:8170").rstrip("/")
+            url = urlsplit(base)
+            if (
+                url.scheme not in {"http", "https"}
+                or url.hostname not in {"127.0.0.1", "::1", "localhost"}
+                or url.username is not None or url.path or url.query or url.fragment
+            ):
+                raise ValueError("CAL_API_BASE_URL must be a loopback origin in emulated mode")
+            timeout = 2
+        return cls(api_key=api_key, username=username, event_type_slug=slug, event_type_id=event_id,
+                   api_base=base, timeout=timeout)
 
     def event_params(self) -> dict[str, str | int]:
         if self.event_type_id:
@@ -130,18 +145,26 @@ async def _cal_request(
         "cal-api-version": api_version,
         "Content-Type": "application/json",
     }
-    async with httpx.AsyncClient(base_url="https://api.cal.com", timeout=12) as client:
+    async with httpx.AsyncClient(base_url=config.api_base, timeout=config.timeout, trust_env=False) as client:
         response = await client.request(method, path, headers=headers, params=params, json=json)
         response.raise_for_status()
         payload = response.json()
         return payload if isinstance(payload, dict) else {"status": "error"}
 
 
-def calendar_tools_from_env(conversation_id: str | None = None) -> ToolsSchema | None:
+def calendar_tools_from_env(
+    conversation_id: str | None = None, *, metadata: dict[str, str] | None = None, on_booking_event=None,
+) -> ToolsSchema | None:
+    if conversation_id:
+        from niche_demos import profile_for
+        if profile_for(conversation_id):
+            return None
     config = CalConfig.from_env()
     if not config:
         return None
     offered: set[str] = set()
+    booking_started = False
+    booking_metadata = {"source": "vibecoderzz-website-voice-agent", **(metadata or {})}
 
     async def check_availability(call: FunctionCallParams):
         args = dict(call.arguments)
@@ -216,6 +239,7 @@ def calendar_tools_from_env(conversation_id: str | None = None) -> ToolsSchema |
             })
 
     async def create_booking(call: FunctionCallParams):
+        nonlocal booking_started
         args = dict(call.arguments)
         start = str(args.get("start", ""))
         name = str(args.get("name", "")).strip()
@@ -258,11 +282,23 @@ def calendar_tools_from_env(conversation_id: str | None = None) -> ToolsSchema |
             from dashboard_store import record_calendar_progress
             await asyncio.to_thread(record_calendar_progress, conversation_id, "booking_started")
 
+        submitting = False
         try:
             local_date = datetime.fromisoformat(start).astimezone(ZoneInfo(time_zone)).date().isoformat()
             if start not in await _available_slots(config, local_date, local_date, time_zone):
                 await call.result_callback({"status": "unavailable", "message": "That slot is no longer available. Check again and offer another slot."})
                 return
+            if booking_started:
+                await call.result_callback({
+                    "status": "error",
+                    "message": "This consultation already submitted a calendar request. Check the invitation before attempting another booking.",
+                })
+                return
+            # Once submitted, retain the guard even if the call is interrupted or the response is lost.
+            booking_started = True
+            if on_booking_event:
+                await on_booking_event("pending", {"email": email, "start": start})
+            submitting = True
             payload = await _cal_request(
                 config,
                 "POST",
@@ -272,7 +308,7 @@ def calendar_tools_from_env(conversation_id: str | None = None) -> ToolsSchema |
                     "start": start.replace("+00:00", "Z"),
                     "attendee": attendee,
                     **config.event_params(),
-                    "metadata": {"source": "vibecoderzz-website-voice-agent"},
+                    "metadata": booking_metadata,
                 },
             )
             booking = payload.get("data", {})
@@ -295,8 +331,16 @@ def calendar_tools_from_env(conversation_id: str | None = None) -> ToolsSchema |
                     "start": result["start"],
                     "meeting_url": result["meeting_url"],
                 })
+            if on_booking_event:
+                await on_booking_event("confirmed", {"booking_uid": result["booking_uid"], "start": result["start"]})
             await call.result_callback(result)
+        except asyncio.CancelledError:
+            if submitting and on_booking_event:
+                await asyncio.shield(on_booking_event("uncertain", {"start": start}))
+            raise
         except (httpx.HTTPError, ValueError):
+            if submitting and on_booking_event:
+                await on_booking_event("uncertain", {"start": start})
             await call.result_callback({
                 "status": "error",
                 "message": "The calendar could not confirm the booking. Do not claim success or retry blindly; a calendar invitation may still arrive if the request timed out after creation.",

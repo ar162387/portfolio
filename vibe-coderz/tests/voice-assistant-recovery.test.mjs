@@ -7,9 +7,11 @@ import ts from 'typescript';
 const compile = (path) => ts.transpileModule(readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const component = compile('src/components/studio/VoiceAssistant.tsx');
 const watchdog = compile('src/lib/voice-session-watchdog.ts');
-function harness({ failFirst = false, delayedSession = false, refused = false, withAudio = false } = {}) {
+function harness({ failFirst = false, delayedSession = false, refused = false, withAudio = false, niche } = {}) {
   const hooks = [], clients = [], requests = [], timers = new Set(), timeouts = new Map();
-  let cursor = 0, sessionResolve;
+  let cursor = 0, sessionResolve, effectCursor = 0;
+  const ringback = { starts: 0, playing: false };
+  const effectDeps = [], pendingEffects = [];
   const window = new EventTarget(); Object.assign(window, { isSecureContext: true, location: { search: '' } });
   const document = new EventTarget(), navigator = { onLine: true };
   const timeout = (fn, ms) => { const id = setTimeout(fn, ms); id.unref(); timers.add(id); timeouts.set(id, { fn, ms }); return id; };
@@ -38,13 +40,18 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
     useRef: (initial) => { const index = cursor++; return hooks[index] ??= { current: initial }; },
     useState: (initial) => { const index = cursor++; if (!(index in hooks)) hooks[index] = initial;
       return [hooks[index], (value) => { hooks[index] = typeof value === 'function' ? value(hooks[index]) : value; }]; },
-    useEffect() {},
+    useEffect(fn, deps) {
+      const index = effectCursor++;
+      if (!effectDeps[index] || deps.some((value, i) => !Object.is(value, effectDeps[index][i]))) {
+        pendingEffects.push(() => { effectDeps[index] = deps; fn(); });
+      }
+    },
   };
   const exports = {};
   const fetch = async (url, options) => {
     const body = JSON.parse(options.body); requests.push({ url, body });
     if (url === '/api/voice/session' && delayedSession) return new Promise((resolve) => { sessionResolve = resolve; });
-    return { ok: true, json: async () => url === '/api/voice/session' ? { conversationId: 'conversation', sessionToken: 'token', iceServers: [] } : { ok: true } };
+    return { ok: true, json: async () => url === '/api/voice/session' ? { conversationId: 'conversation', sessionToken: 'token', iceServers: [] } : url === '/api/voice/demo-email' ? { subject: '[SAMPLE / DEMO] Appointment request', text: 'SAMPLE / DEMO ONLY. No appointment has been booked.\n\nBusiness: Example Salon\nSample caller: Arif\nService: party makeup appointment request\nPreferred time (Pakistan local time / Asia/Karachi, unchecked): October 30th evening\nRequest details: Soft glam; ready-by 6pm\n\nOwner action in a real workflow: check availability.', delivery: 'not_sent' } : { ok: true } };
   };
   vm.runInNewContext(component, { ...environment, exports, fetch, require: (name) => {
     if (name === 'react') return react;
@@ -52,21 +59,31 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
     if (name === 'lucide-react') return {};
     if (name.endsWith('.css')) return { default: {} };
     if (name === '@/lib/voice-session-watchdog') return wd;
+    if (name === '@/lib/use-call-ringback') return { useCallRingback: () => ({
+      startRingback() { ringback.starts += 1; ringback.playing = true; },
+      stopRingback() { ringback.playing = false; },
+    }) };
     if (name === '@pipecat-ai/client-js') return { PipecatClient: Client };
     if (name === '@/lib/reliable-small-webrtc') return { ReliableSmallWebRTCTransport: Transport };
     if (name === '@daily-co/daily-js') return { default: { getCallInstance: () => undefined } };
     throw new Error(name);
   } });
   const render = () => {
-    cursor = 0;
-    const tree = exports.VoiceAssistant({ email: 'test@example.com' });
+    cursor = 0; effectCursor = 0; pendingEffects.length = 0;
+    const tree = exports.VoiceAssistant({ niche });
     if (withAudio && !hooks[1].current) hooks[1].current = { play: async () => {}, pause() {}, load() {}, removeAttribute() {} };
+    for (const node of nodes(tree)) {
+      if (node.type === 'dialog' && node.props.ref && !node.props.ref.current) {
+        node.props.ref.current = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
+      }
+    }
+    pendingEffects.splice(0).forEach((effect) => effect());
     return tree;
   };
   const nodes = (node) => !node || typeof node !== 'object' ? [] : Array.isArray(node) ? node.flatMap(nodes) : [node, ...nodes(node.props?.children)];
   const text = (node) => node == null ? '' : typeof node !== 'object' ? String(node) : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
   const button = (label) => nodes(render()).find((n) => n.type === 'button' && text(n).includes(label));
-  return { clients, requests, window, navigator, button, text: () => text(render()),
+  return { clients, requests, window, navigator, button, ringback, text: () => text(render()),
     elements: () => nodes(render()),
     fireIdle: () => { const [id, timer] = [...timeouts].find(([, t]) => t.ms === 60000); clear(id); timer.fn(); },
     completeSession: () => sessionResolve({ ok: true, json: async () => ({ conversationId: 'late', sessionToken: 'late-token' }) }),
@@ -79,6 +96,7 @@ test('failed handshake retries with greeting eligible, observed opening is suppr
   try {
     h.button('Start talking').props.onClick(); await settle();
     assert.equal(h.clients.length, 2);
+    assert.deepEqual(h.ringback, { starts: 1, playing: false });
     assert.equal(h.clients[0].offer.greet, true);
     assert.equal(h.clients[1].offer.greet, true);
     const ready = h.clients[1].callbacks;
@@ -87,6 +105,7 @@ test('failed handshake retries with greeting eligible, observed opening is suppr
     ready.onBotLlmStopped(); ready.onBotStoppedSpeaking();
     ready.onDisconnected(); await settle();
     assert.equal(h.clients.length, 3);
+    assert.deepEqual(h.ringback, { starts: 1, playing: false });
     assert.equal(h.clients[2].offer.greet, false);
     ready.onDisconnected(); ready.onBotStartedSpeaking(); await settle();
     assert.equal(h.clients.length, 3); assert.match(h.text(), /Hold|Listening/);
@@ -97,8 +116,11 @@ test('End before delayed session response cannot adopt or connect the late sessi
   const h = harness({ delayedSession: true });
   try {
     h.button('Start talking').props.onClick(); await settle();
+    assert.deepEqual(h.ringback, { starts: 1, playing: true });
     h.button('Cancel').props.onClick(); await settle();
+    assert.equal(h.ringback.playing, false);
     h.completeSession(); await settle();
+    assert.deepEqual(h.ringback, { starts: 1, playing: false });
     assert.equal(h.clients.length, 0);
     assert.match(h.text(), /Conversation ended/);
     assert.ok(h.requests.some((r) => r.url.endsWith('/end') && r.body.conversationId === 'late'));
@@ -151,6 +173,7 @@ test('refused offer does not start a retry from its disconnected callback', asyn
   try {
     h.button('Start talking').props.onClick(); await settle();
     assert.equal(h.clients.length, 1); assert.match(h.text(), /assistant is busy/);
+    assert.deepEqual(h.ringback, { starts: 1, playing: false });
     assert.ok(h.button('Reconnect')); h.button('End').props.onClick(); await settle();
   } finally { h.dispose(); }
 });
@@ -190,3 +213,42 @@ test('message input is hidden until connected and disappears when the call ends'
     assert.equal(h.elements().some(n => n.type === 'form'), false);
   } finally { h.dispose(); }
 });
+
+// The niche uses the existing transport/recovery flow with the same allowlisted key.
+test('niche remains attached to session creation and every recovered voice offer', async () => {
+  const h = harness({ failFirst: true, niche: 'garage-doors' });
+  try {
+    await h.button('Start talking').props.onClick();
+    await settle();
+    assert.equal(h.requests.find((request) => request.url === '/api/voice/session').body.niche, 'garage-doors');
+    assert.equal(h.clients.length, 2);
+    for (const client of h.clients) assert.equal(client.offer.niche, 'garage-doors');
+  } finally { h.dispose(); }
+});
+
+for (const niche of ['garage-doors', 'salons', 'heating-plumbing', 'sadia-khan-salon']) {
+  test(`${niche}: completion presents only call details and keeps them available after End`, async () => {
+    const h = harness({ niche });
+    try {
+      h.button('Start talking').props.onClick(); await settle();
+      h.clients[0].callbacks.onServerMessage({ type: 'demo-complete' }); await settle();
+      const request = h.requests.find((request) => request.url === '/api/voice/demo-email');
+      assert.equal(request.body.conversationId, 'conversation');
+      assert.equal(request.body.consent, undefined);
+      assert.match(h.text(), /Appointment details/);
+      for (const value of ['Caller', 'Arif', 'Service', 'party makeup appointment request', 'Preferred time', 'October 30th evening', 'Notes', 'Soft glam; ready-by 6pm']) assert.ok(h.text().includes(value), value);
+      for (const extra of ['SAMPLE / DEMO', 'Business:', 'Example Salon', 'Owner action', 'Sending is off', 'unchecked', 'What an owner would receive']) assert.ok(!h.text().includes(extra), extra);
+      const popup = h.elements().find((node) => node.type === 'dialog' && node.props['aria-labelledby'] === 'appointment-title');
+      assert.equal(popup.props.ref.current.open, true, 'completion opens the modal without scrolling or a button press');
+      h.button('Done').props.onClick(); await settle();
+      assert.ok(h.button('View appointment'));
+      assert.equal(popup.props.ref.current.open, false);
+      h.button('View appointment').props.onClick(); await settle();
+      h.elements();
+      assert.equal(popup.props.ref.current.open, true);
+      h.button('End').props.onClick(); await settle();
+      assert.match(h.text(), /Arif/);
+      assert.equal(h.requests.filter((request) => request.url === '/api/voice/demo-email').length, 1);
+    } finally { h.dispose(); }
+  });
+}

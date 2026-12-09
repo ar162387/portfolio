@@ -6,17 +6,17 @@ import "./voice-agency.css";
 import { Navigation } from "@/components/studio/Interactive";
 import { Footer } from "@/components/studio/Shared";
 import { studio } from "@/data/studio";
-import { jsonLd } from "@/lib/seo";
+import { jsonLd, absolute, organizationId, areaServed } from "@/lib/seo";
 import { Analytics } from "@/components/studio/Analytics";
-import { VoiceAssistant } from "@/components/studio/VoiceAssistant";
+import { VoiceAssistantMount } from "@/components/studio/VoiceAssistantMount";
 export const metadata: Metadata = {
   metadataBase: new URL(studio.url),
   title: {
-    default: "Vibecoderzz | AI Receptionists. You're Needed Elsewhere.",
+    default: "AI Receptionists for Service Businesses | Vibecoderzz",
     template: "%s | Vibecoderzz",
   },
   description:
-    "Busy with the work? Give callers a useful next step. AI receptionists built around your business, with agreed ongoing care. USA, UK and Australia.",
+    "AI receptionists that answer routine calls, capture enquiries and help callers book, for home services and health & beauty in the USA, UK and Australia.",
   openGraph: {
     type: "website",
     siteName: "Vibecoderzz",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
 };
 export default function RootLayout({
   children,
@@ -50,24 +50,43 @@ export default function RootLayout({
         <StudioExperience />
         <main id="main">{children}</main>
         <Footer />
-        {process.env.VOICE_AGENT_URL && <VoiceAssistant />}
+        {process.env.VOICE_AGENT_URL && <VoiceAssistantMount />}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: jsonLd({
-              "@type": "Organization",
-              name: studio.name,
-              url: studio.url,
-              email: studio.email,
-              description:
-                "AI receptionists and custom CRM, booking and invoicing software for service businesses.",
-              sameAs: ["https://www.instagram.com/vibecoderzai/"],
-              areaServed: ["United States", "United Kingdom", "Australia"],
-              address: {
-                "@type": "PostalAddress",
-                addressLocality: "Central London",
-                addressCountry: "GB",
-              },
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": organizationId(),
+                  name: studio.name,
+                  url: absolute("/"),
+                  email: studio.email,
+                  description:
+                    "AI receptionists and custom CRM, booking and invoicing software for service businesses.",
+                  sameAs: ["https://www.instagram.com/vibecoderzai/"],
+                  areaServed,
+                  address: {
+                    "@type": "PostalAddress",
+                    addressLocality: "Central London",
+                    addressCountry: "GB",
+                  },
+                  founder: {
+                    "@type": "Person",
+                    "@id": absolute("/about#founder"),
+                    name: "Shah Abdur Rehman",
+                    url: absolute("/about"),
+                  },
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": absolute("/#website"),
+                  url: absolute("/"),
+                  name: studio.name,
+                  publisher: { "@id": organizationId() },
+                  inLanguage: "en",
+                },
+              ],
             }),
           }}
         />

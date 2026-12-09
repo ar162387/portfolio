@@ -14,6 +14,9 @@ export const groups = [
       {
         slug: "voice-agents",
         name: "AI voice receptionists",
+        seoTitle: "AI Voice Receptionists for Service Businesses",
+        seoDescription:
+          "We build AI receptionists around your real calls: routine questions, new enquiries and appointment requests, with human handoff and agreed ongoing care.",
         summary: "Calls handled around your rules, with a team behind the agent.",
         detail:
           "Your team has a job to finish or a client to look after. We build an AI receptionist around the calls your business actually receives: routine questions, new enquiries and appointment requests. Where supported, it can book directly into your calendar. When a person needs to step in, the call flow includes that handoff. We test the rules together and agree how the agent will be reviewed and maintained after launch.",
@@ -34,6 +37,9 @@ export const groups = [
       {
         slug: "custom-software",
         name: "Custom CRM, booking & invoicing",
+        seoTitle: "Custom CRM, Booking & Invoicing Software",
+        seoDescription:
+          "Custom CRM, booking and invoicing software for service businesses. Start with the workflow causing most friction; handover is agreed before development.",
         summary: "A clearer path from the first enquiry to the invoice.",
         detail:
           "Bring your customer records, lead tracking, appointments, and invoices into software built around the way your business works. Start with the workflow causing the most friction. We can connect an existing system or build a focused replacement, with permissions, integrations, and handover agreed before development begins.",

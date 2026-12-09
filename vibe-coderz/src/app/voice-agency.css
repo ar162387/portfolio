@@ -137,3 +137,27 @@
   .call-example-progress button { flex-direction: column; align-items: flex-start; }
   .voice-demo-invite, .voice-offer-layout article { padding: 23px; }
 }
+.niche-demo-page { width: min(760px, calc(100% - 40px)); margin: 24px auto 80px; }
+.niche-demo-page h1 { margin: 18px 0 24px; font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -.04em; }
+.niche-demo-page > p { margin: 18px 0; line-height: 1.65; }
+.niche-demo-page a { text-decoration: underline; }
+.niche-demo-note { font-size: 13px; color: var(--muted); }
+
+.salon-demo-page { max-width: 800px; padding-top: 42px; }
+.salon-demo-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.salon-demo-badge { border: 1px solid var(--line); border-radius: 40px; padding: 7px 14px; font-size: 13px; }
+.salon-demo-location { font-size: 11px; letter-spacing: .18em; color: var(--muted); margin-top: 45px !important; }
+.salon-demo-page h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(58px, 10vw, 98px); line-height: .98; letter-spacing: -.055em; margin: 20px 0 30px; }
+.salon-demo-page h1 em { color: #b47e62; font-weight: 400; }
+.salon-demo-intro { font-family: Tahoma, Arial, sans-serif; font-size: clamp(21px, 3vw, 28px); line-height: 2 !important; }
+.salon-demo-description { max-width: 560px; color: var(--muted); }
+.salon-demo-services { display: flex; flex-wrap: wrap; gap: 8px; margin: 25px 0; }
+.salon-demo-services span { border: 1px solid var(--line); padding: 8px 13px; border-radius: 30px; font-size: 12px; }
+.salon-demo-opening { border-top: 1px solid var(--line); padding: 22px 0; margin-top: 34px; font-family: Tahoma, Arial, sans-serif; }
+.salon-demo-opening > span { font-size: 12px; color: var(--muted); }
+.salon-demo-opening > p { font-size: 23px; line-height: 1.9; margin: 10px 0 0; }
+.salon-demo-prompts { padding: 26px 0; border-bottom: 1px solid var(--line); }
+.salon-demo-prompts > p[lang] { line-height: 2; font-family: Tahoma, Arial, sans-serif; margin: 16px 0; }
+.salon-demo-details { border-top: 1px solid var(--line); padding: 20px 0; font-size: 13px; line-height: 1.8; }
+.salon-demo-details summary { cursor: pointer; }
+.salon-demo-details p { margin: 14px 0; }

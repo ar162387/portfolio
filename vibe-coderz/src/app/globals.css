@@ -2,8 +2,8 @@
 :root {
   --paper: #f4f3ee;
   --ink: #20211e;
-  --muted: #70726b;
-  --orange: #c74929;
+  --muted: #5f6656;
+  --orange: #b03d1f;
   --line: #d8d9d1;
   --surface: #e9eae2;
   --surface-raised: #f8f7ef;
@@ -163,28 +163,19 @@ img {
 .wordmark {
   font-weight: 700;
   font-size: 25px;
-  letter-spacing: -1.2px;
+  letter-spacing: -0.55px;
   display: inline-flex;
   align-items: center;
   gap: 9px;
 }
 .brand-symbol {
-  font-size: 29px;
-  letter-spacing: -9px;
-  display: inline-flex;
-  align-items: center;
+  display: block;
   width: 35px;
-  color: var(--orange);
-  transform: rotate(-12deg);
+  height: 35px;
+  flex-shrink: 0;
 }
-.brand-symbol span {
-  font-size: 28px;
-}
-.brand-dot {
-  font-size: 11px;
-  align-self: flex-start;
-  letter-spacing: 0;
-  margin-top: 6px;
+.brand-name {
+  white-space: nowrap;
 }
 .nav-links {
   display: flex;
@@ -2502,8 +2493,29 @@ summary,
 }
 
 /* Keep the left-hand consent form clear of the right-hand voice invitation. */
+.cookie-banner .cookie-short { display: none; }
+/* Mobile: a compact strip that leaves the hero and its calls to action visible.
+   The voice launcher waits until the visitor has answered. */
 @media (max-width: 850px) {
-  .cookie-banner { left: 16px; bottom: 118px; max-height: calc(100dvh - 134px); overflow-y: auto; }
+  .cookie-banner {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    border-width: 1px 0 0;
+  }
+  .cookie-banner .eyebrow,
+  .cookie-banner h2,
+  .cookie-banner .cookie-full { display: none; }
+  .cookie-banner .cookie-short { display: block; margin: 0; font-size: 14px; line-height: 1.35; }
+  .cookie-banner .cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+  .cookie-banner .cookie-actions button { min-height: 44px; padding: 8px 10px; font-size: 15px; }
+  .cookie-banner > a { margin-top: 0; font-size: 13px; }
+  :root[data-consent-pending] .voice-launcher { display: none; }
 }
 
 /* Shared UK-first contact panel, always outside the mobile menu. */
@@ -2658,7 +2670,7 @@ summary,
   .nav-actions { order: 1; margin-left: 8px; }
 }
 @media (max-width: 360px) {
-  .nav-wrap > .wordmark .brand-symbol { display: none; }
+  .nav-wrap > .wordmark .brand-symbol { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .theme-switch-thumb, .theme-switch button svg { transition: none; }

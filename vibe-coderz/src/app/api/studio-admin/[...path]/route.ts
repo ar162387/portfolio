@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const COOKIE = "vibecoderzz_studio_session";
-const allowed = new Set(["login", "logout", "me", "metrics", "conversations", "agent", "agent-prompt", "agent-audition"]);
+const allowed = new Set(["login", "logout", "me", "metrics", "conversations", "agent", "agent-prompt", "agent-audition", "demos"]);
 
 function sameOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");

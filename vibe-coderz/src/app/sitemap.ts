@@ -1,6 +1,18 @@
 import type { MetadataRoute } from "next";
 import { services, projects } from "@/data/studio";
 import { absolute } from "@/lib/seo";
+
+// Date each page's content last changed in a meaningful way. Update the entry
+// when you edit that page's copy, so lastmod stays truthful (not the build time).
+const lastModified: Record<string, string> = {
+  "": "2026-12-09",
+  "/services": "2026-12-09",
+  "/work": "2026-12-09",
+  "/about": "2026-12-09",
+  "/privacy": "2026-12-09",
+};
+const defaultModified = "2026-12-09";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "",
@@ -12,7 +24,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...projects.map((p) => `/work/${p.id}`),
   ].map((path) => ({
     url: absolute(path),
-    changeFrequency: "monthly",
-    priority: path === "" ? 1 : path.split("/").length === 2 ? 0.8 : 0.6,
+    lastModified: lastModified[path] ?? defaultModified,
   }));
 }

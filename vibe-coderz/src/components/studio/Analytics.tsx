@@ -74,6 +74,17 @@ export function Analytics() {
     return () => document.removeEventListener("click", onClick);
   }, [ready]);
 
+  const bannerOpen = consent === null || settingsOpen;
+  // Lets CSS keep other floating widgets out of the way while the banner is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (bannerOpen) root.dataset.consentPending = "true";
+    else delete root.dataset.consentPending;
+    return () => {
+      delete root.dataset.consentPending;
+    };
+  }, [bannerOpen]);
+
   const saveConsent = (value: "granted" | "denied") => {
     window.localStorage.setItem(consentKey, value);
     setConsent(value);
@@ -93,11 +104,12 @@ gtag('config', '${measurementId}', { send_page_view: false });`}
           </Script>
         </>
       )}
-      {(consent === null || settingsOpen) && (
+      {bannerOpen && (
         <aside className="cookie-banner" aria-label="Cookie preferences">
           <p className="eyebrow">YOUR PRIVACY</p>
           <h2>Help us understand how the site is used.</h2>
-          <p>With your permission, we use Google Analytics to measure visits, page views, and contact interest. You can change your choice at any time.</p>
+          <p className="cookie-full">With your permission, we use Google Analytics to measure visits, page views, and contact interest. You can change your choice at any time.</p>
+          <p className="cookie-short">Can we use Google Analytics to measure visits? You can change this any time.</p>
           <div className="cookie-actions">
             <button className="cookie-reject" type="button" onClick={() => saveConsent("denied")}>Reject analytics</button>
             <button className="button orange-button" type="button" onClick={() => saveConsent("granted")}>Accept analytics</button>

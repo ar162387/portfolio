@@ -1,7 +1,7 @@
 import { PageIntro } from "@/components/studio/Shared";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata("Privacy Policy", "How Vibecoderzz uses analytics and handles contact enquiries.", "/privacy");
+export const metadata = pageMetadata("Privacy Policy", "How we use analytics cookies, the optional AI voice assistant and contact enquiries. Google Analytics loads only if you accept it.", "/privacy");
 
 export default function Privacy() {
   return (
@@ -23,10 +23,15 @@ export default function Privacy() {
           <p>Google processes the conversation under its Gemini API terms. Its free tier may use submitted content and responses to improve its products. Avoid sharing sensitive information. You can mute your microphone or end the conversation at any time. If you ask the assistant to book a consultation, the name, email address, optional phone number, timezone, and appointment details you explicitly confirm are sent to Cal.com to check availability and create the booking. Cal.com then retains the booking under its service terms. Email remains available if you prefer to speak with a person.</p>
         </section>
         <section>
+          <h2>Sample niche demos</h2>
+          <p>The garage door, salon, and heating and plumbing demos use fictional businesses. Microphone audio and text use the same Pipecat and Google Gemini flow described above. We save text transcripts and the sample appointment request for demo review; these demos do not create real calendar bookings or qualified sales leads. Please use made-up customer details.</p>
+          <p>If you choose to send a sample appointment email after completing the demo, we send the clearly labelled example through Resend to the address you enter and confirm as your own. We store that address and the delivery attempt to prevent repeat sends. This creates no calendar event or invitation and does not subscribe you to marketing.</p>
+        </section>
+        <section>
           <h2>Your choices</h2>
           <p>You can control or delete cookies through your browser settings. For questions about this policy or your information, email {" "}<a href="mailto:Vibe.coderz83@gmail.com">Vibe.coderz83@gmail.com</a>.</p>
         </section>
-        <p className="privacy-updated">Last updated: 14 September 2026.</p>
+        <p className="privacy-updated">Last updated: 27 October 2026.</p>
       </article>
     </>
   );

@@ -1,0 +1,19 @@
+# Vibecoderzz
+
+> Vibecoderzz builds and looks after AI receptionists for Home Services and Health & Beauty businesses in the USA, UK and Australia, plus custom CRM, booking and invoicing software. Founded by Shah Abdur Rehman.
+
+## Services
+
+- [AI voice receptionists](https://www.vibecoderzz.com/services/voice-agents): answers routine questions, captures enquiries and helps callers book, with a route to your team when needed
+- [Custom CRM, booking and invoicing software](https://www.vibecoderzz.com/services/custom-software): separately scoped builds, after checking whether existing tools already do the job
+- [All services](https://www.vibecoderzz.com/services)
+
+## Studio
+
+- [Home](https://www.vibecoderzz.com/)
+- [About the studio](https://www.vibecoderzz.com/about)
+- [Selected work and case studies](https://www.vibecoderzz.com/work)
+
+## Optional
+
+- [Privacy policy](https://www.vibecoderzz.com/privacy)

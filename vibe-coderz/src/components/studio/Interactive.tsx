@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Brand } from "./Brand";
 import { DiscoveryCallLink } from "./DiscoveryCallLink";
 import Image from "next/image";
 import {
@@ -97,10 +98,7 @@ export function Navigation() {
           }
           aria-label="Vibecoderzz home"
         >
-          <span className="brand-symbol">
-            v<span>c</span>
-          </span>
-          vibecoderzz<span className="brand-dot">✳</span>
+          <Brand />
         </Link>
         <div className="nav-actions">
           <button

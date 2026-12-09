@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Brand } from "./Brand";
 import { DiscoveryCallLink } from "./DiscoveryCallLink";
 import { MethodJourney, MotionControl } from "./Experience";
 import { ArrowUpRight, AudioLines, Database } from "lucide-react";
@@ -109,7 +110,7 @@ export function Footer() {
     <footer className="footer shell">
       <div className="footer-top">
         <Link href="/" className="wordmark">
-          vibecoderzz<span className="brand-dot">✳</span>
+          <Brand />
         </Link>
         <p>
           AI receptionists.
