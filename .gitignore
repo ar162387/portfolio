@@ -6,3 +6,11 @@
 vibe-coderz/voice_agent.db
 vibe-coderz/voice_agent.db-*
 Archive.zip
+
+# Private: marketing drafts, client evals, exports and recordings
+vibe-coderz/docs/linkedin-launch/
+vibe-coderz/docs/agency-launch/
+vibe-coderz/docs/sadia-khan-*
+vibe-coderz/output/
+*.mp4
+promptswebsite.md
