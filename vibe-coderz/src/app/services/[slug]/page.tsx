@@ -13,6 +13,7 @@ import {
 } from "@/lib/seo";
 import { CareSection } from "@/components/studio/VoiceSections";
 import { HeroDemo } from "@/components/studio/HeroDemo";
+import { industries } from "@/data/industries";
 import { CallToJob, MissedCalls } from "@/components/studio/HomeVisuals";
 // Only the two current services are valid routes, including direct URL visits.
 export const dynamicParams = false;
@@ -75,7 +76,7 @@ export default async function ServicePage({
           <Button href={s.slug === "voice-agents" ? "/contact" : "/contact?service=software"}>{s.slug === "voice-agents" ? "Request your demo" : "Discuss your workflow"}</Button>
         </aside>
       </section>
-      {s.slug === "voice-agents" && <><section className="service-demo shell"><HeroDemo /></section><CareSection /></>}
+      {s.slug === "voice-agents" && <><section className="service-demo shell"><HeroDemo /></section><section className="shell page-content"><Label>BY BUSINESS</Label><div className="industry-links">{industries.map((x) => <Link key={x.slug} href={`/ai-receptionist/${x.slug}`}>AI receptionist for {x.name.toLowerCase()}</Link>)}</div></section><CareSection /></>}
       <section className="shell page-content">
         <Label>{s.slug === "voice-agents" ? "SOFTWARE FOR THE NEXT STEP" : "HELP WITH THE FIRST ENQUIRY"}</Label>
         <div className="service-links">

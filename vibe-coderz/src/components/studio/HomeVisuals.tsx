@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, Moon, PhoneIncoming, Users } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, Flame, Moon, PhoneIncoming, Scissors, Users, Wrench } from "lucide-react";
 
 /** Adds `is-in` once the element scrolls into view, so CSS animations start then.
  *  With `replayEvery` (ms), the sequence restarts while the section stays on screen. */
@@ -45,18 +45,21 @@ export function KeywordStrip({ items = strip, label = "Who we work with and what
   );
 }
 
-const moments = [
-  { Icon: PhoneIncoming, title: "On a job", time: "9:14 am", line: "Boiler service", result: "Booked · Mon 9:00" },
-  { Icon: Users, title: "With a customer", time: "2:03 pm", line: "Leaking tap, new customer", result: "Details sent to you" },
-  { Icon: Moon, title: "After hours", time: "11:42 pm", line: "No heating, urgent", result: "Callback booked · 8:00" },
+const momentIcons = { incoming: PhoneIncoming, users: Users, moon: Moon, wrench: Wrench, flame: Flame, scissors: Scissors, calendar: CalendarClock };
+export type Moment = { icon: keyof typeof momentIcons; title: string; time: string; line: string; result: string };
+
+const defaultMoments: Moment[] = [
+  { icon: "incoming", title: "On a job", time: "9:14 am", line: "Boiler service", result: "Booked · Mon 9:00" },
+  { icon: "users", title: "With a customer", time: "2:03 pm", line: "Leaking tap, new customer", result: "Details sent to you" },
+  { icon: "moon", title: "After hours", time: "11:42 pm", line: "No heating, urgent", result: "Callback booked · 8:00" },
 ];
 
-export function MissedCalls() {
+export function MissedCalls({ moments = defaultMoments, heading }: { moments?: Moment[]; heading?: ReactNode }) {
   return (
     <InView as="section" className="voice-coverage shell moments">
-      <h2 className="simple-heading">Calls you can’t take, <em>answered.</em></h2>
+      <h2 className="simple-heading">{heading ?? <>Calls you can’t take, <em>answered.</em></>}</h2>
       <div className="moments-grid">
-        {moments.map(({ Icon, title, time, line, result }, i) => (
+        {moments.map(({ icon, title, time, line, result }, i) => { const Icon = momentIcons[icon]; return (
           <article key={title} style={{ ["--d" as string]: `${i * 0.25}s` }}>
             <div className="moment-head"><Icon size={22} strokeWidth={1.5} /><h3>{title}</h3></div>
             <div className="notif" aria-hidden="true">
@@ -66,7 +69,7 @@ export function MissedCalls() {
             </div>
             <p className="sr-only">{`${line}: ${result}`}</p>
           </article>
-        ))}
+        ); })}
       </div>
     </InView>
   );
@@ -115,6 +118,29 @@ export function CallToJob({ heading, anchor = false }: { heading?: ReactNode; an
           <h3>Automation</h3>
           <p>Connects them, so nothing gets typed twice.</p>
         </article>
+      </div>
+    </InView>
+  );
+}
+
+/** A job sheet that fills in field by field, next to the steps that follow the call. */
+export function JobSheet({ title, fields, badge, after }: { title: string; fields: [string, string][]; badge: string; after: string[] }) {
+  return (
+    <InView as="section" className="job-sheet-section shell" replayEvery={14000}>
+      <h2 className="simple-heading">What it <em>writes down.</em></h2>
+      <div className="job-sheet-grid">
+        <div className="ctj-visual job-sheet">
+          <div className="ctj-top">{title} <span className="sheet-badge">{badge}</span></div>
+          <dl>
+            {fields.map(([k, v], i) => (
+              <div key={k} style={{ ["--d" as string]: `${0.3 + i * 0.45}s` }}><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+          </dl>
+        </div>
+        <div className="ctj-visual ctj-flow">
+          <div className="ctj-top">After the call</div>
+          <ol>{after.map((a) => <li key={a}>{a}</li>)}</ol>
+        </div>
       </div>
     </InView>
   );

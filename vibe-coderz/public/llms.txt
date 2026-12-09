@@ -5,6 +5,9 @@
 ## Services
 
 - [AI voice receptionists](https://www.vibecoderzz.com/services/voice-agents): answers routine questions, captures enquiries and helps callers book, with a route to your team when needed
+  - [AI receptionist for plumbers & heating engineers](https://www.vibecoderzz.com/ai-receptionist/plumbing-heating)
+  - [AI receptionist for garage door companies](https://www.vibecoderzz.com/ai-receptionist/garage-doors)
+  - [AI receptionist for hair & beauty salons](https://www.vibecoderzz.com/ai-receptionist/salons)
 - [Custom CRM, booking and invoicing software](https://www.vibecoderzz.com/services/custom-software): separately scoped builds, after checking whether existing tools already do the job
 - [All services](https://www.vibecoderzz.com/services)
 

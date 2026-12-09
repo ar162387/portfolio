@@ -41,3 +41,27 @@ Removed: the illustrated call flow (`CallExample`), the old demo section
   accessibility, best practices, SEO) on mobile and desktop.
 - Checked at 1440×900 and 375×812: no horizontal overflow on Home, About and both
   service pages.
+
+## Industry pages (added 9 Dec 2026)
+`/ai-receptionist/[slug]` targets "AI receptionist for <trade>" searches. Content lives in
+`src/data/industries.ts`; the page is `src/app/ai-receptionist/[slug]/page.tsx`.
+
+| Slug | Live demo | Targets |
+|---|---|---|
+| `plumbing-heating` | Oak Heating and Plumbing | AI receptionist for plumbers, heating engineers, HVAC |
+| `garage-doors` | Johnny Garage Doors | AI receptionist / answering service for garage door companies |
+| `salons` | Willow Salon | AI receptionist for hair and beauty salons |
+
+Each page has: hero with the demo locked to that trade (`HeroDemo only=`), three trade-specific
+call notifications (`MissedCalls moments=`), a job sheet that fills in (`JobSheet`), four
+trade FAQs, and links to the other trades. Schema: `Service` (with `audience`) +
+`BreadcrumbList`. They are in the sitemap and `public/llms.txt`, and linked from
+`/services/voice-agents`.
+
+To add a trade: add an entry to `industries` (it needs a `NicheKey` demo in
+`src/lib/niche-demos.ts`). The route, sitemap entry and cross-links follow automatically;
+add the llms.txt line by hand. Keep claims in line with the voice service: booking "where
+supported", no prices or 24/7 promises unless confirmed.
+
+Note: the older top-level `/[niche]` pages (e.g. `/garage-doors`) are noindex outreach
+demos and stay separate from these indexable pages.

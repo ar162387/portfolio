@@ -10,8 +10,9 @@ const demos: { key: NicheKey; label: string; hint: string }[] = [
   { key: "salons", label: "Salon", hint: "Try: “Can I book a cut and blow-dry?”" },
 ];
 
-export function HeroDemo() {
-  const [active, setActive] = useState(demos[0]);
+/** With `only`, the demo is locked to one business type and the chips are hidden. */
+export function HeroDemo({ only }: { only?: NicheKey } = {}) {
+  const [active, setActive] = useState(demos.find((d) => d.key === only) ?? demos[0]);
   return (
     <div className="hero-demo" id="try">
       <span className="hero-tag t1" aria-hidden="true"><i /> Answering now</span>
@@ -21,11 +22,11 @@ export function HeroDemo() {
         <span className="hero-demo-live"><i aria-hidden="true" /> Live demo</span>
         <h2>Call a sample receptionist</h2>
       </div>
-      <div className="hero-demo-chips" role="group" aria-label="Choose a business type">
+      {!only && <div className="hero-demo-chips" role="group" aria-label="Choose a business type">
         {demos.map((d) => (
           <button key={d.key} type="button" aria-pressed={active.key === d.key} onClick={() => setActive(d)}>{d.label}</button>
         ))}
-      </div>
+      </div>}
       <p className="hero-demo-hint">{active.hint}</p>
       <VoiceAssistant key={active.key} niche={active.key} inline compact />
     </div>
