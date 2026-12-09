@@ -1,34 +1,4 @@
 export const content = {
-    brand: {
-        name: "Vibecoderzz",
-        tagline: "Engineering the Future of Digital Intelligence.",
-        logoText: "Vibecoderzz",
-    },
-    hero: {
-        titleLine1: "Intelligent software,",
-        titleLine2: "built to scale.",
-        subtitle: "AI Agents · CRMs · Management Systems · Automation",
-        description: "Vibecoderzz is a software studio building CRMs, management systems, autonomous AI agents, and workflow automation — scalable platforms that drive measurable growth and operational efficiency.",
-        ctaPrimary: "See our work",
-        ctaSecondary: "Start a project",
-    },
-    about: {
-        title: "About the studio",
-        description: "We bridge the gap between complex business requirements and elegant software. Our work spans the full spectrum of digital evolution — from E-Commerce platforms and CRM systems, to ERP architectures, and on to AI Automation, RAG systems, and autonomous agents.",
-        details: {
-            email: "Vibe.coderz83@gmail.com",
-            availability: "Open for new projects",
-            phone: "03029309083",
-            city: "Central London, United Kingdom",
-        },
-        bio: "Vibecoderzz is a results-oriented software studio. Our approach is consultative: every system we ship serves a strategic business purpose. Whether it's optimizing legacy workflows or deploying state-of-the-art AI agents, our mission is to give your business tools that are not just functional, but transformative."
-    },
-    stats: [
-        { label: "Enterprise Solutions", value: "50+", sub: "Delivered Excellence" },
-        { label: "Systems Deployed", value: "150+", sub: "Scalable Architectures" },
-        { label: "Consultation Hours", value: "1000+", sub: "Strategic Guidance" },
-        { label: "Core Technologies", value: "15+", sub: "Expert Proficiency" },
-    ],
     skills: {
         languages: [
             { name: "Python", icon: "python" },
@@ -66,44 +36,13 @@ export const content = {
             { name: "Prompt Engineering", icon: "" }
         ],
     },
-    services: [
-        {
-            title: "E-Commerce Solutions",
-            description: "High-performance online stores with seamless payment integrations and inventory management.",
-            icon: "shopping-bag"
-        },
-        {
-            title: "CRM Development",
-            description: "Custom Customer Relationship Management systems to optimize sales pipelines and client engagement.",
-            icon: "users"
-        },
-        {
-            title: "ERP Systems",
-            description: "Comprehensive Enterprise Resource Planning software to unify and automate core business processes.",
-            icon: "server"
-        },
-        {
-            title: "AI Automation",
-            description: "Intelligent workflow automation to reduce manual overhead and increase operational speed.",
-            icon: "cpu"
-        },
-        {
-            title: "RAG Systems",
-            description: "Retrieval-Augmented Generation systems that empower AI with your specific business data for accurate insights.",
-            icon: "database"
-        },
-        {
-            title: "Autonomous Agents",
-            description: "Next-gen AI Agents capable of independent reasoning, task execution, and complex problem solving.",
-            icon: "bot"
-        }
-    ],
     portfolio: [
         {
             id: "blackstone-crm",
             title: "BlackStone CRM",
             category: "CRM & Sales System",
-            brief: "A comprehensive CRM solution for managing sales pipelines and client data.",
+            brief: "Role-based CRM for sales teams with customer and invoice management, inventory and financial reporting. Built with React, Node.js and MongoDB.",
+            seoTitle: "BlackStone CRM: Sales Pipeline",
             description: "Built a robust Customer Relationship Management system tailored for high-volume sales teams. The system centralizes client data, tracks interaction history, and automates follow-ups. Key features include a dynamic dashboard for real-time sales metrics, role-based access control, and integration with third-party email services.",
             role: "Full Stack Developer",
             tech: "React, Node.js, MongoDB, Claude API",
@@ -123,7 +62,8 @@ export const content = {
             id: "yapp-multimedia",
             title: "Yapp Multimedia",
             category: "Social Platform",
-            brief: "Real-time social networking app with chat and media sharing.",
+            brief: "Flutter app that combines an image with recorded audio into a shareable video, with on-device FFmpeg processing, playback and a creations library.",
+            seoTitle: "Yapp Multimedia Flutter App",
             description: "The Yapp application allows users to create unique media experiences by combining audio, images, and video. Engineered a cross-platform social application using Flutter. Features include real-time messaging, media sharing, and user status updates. Implemented a scalable backend with Firebase Firestore to handle high concurrency and instant data syncing.",
             role: "Lead Developer",
             tech: "Flutter, Firebase, FFmpegKit, Provider",
@@ -143,7 +83,8 @@ export const content = {
             id: "bms-system",
             title: "Building Management System",
             category: "Management System",
-            brief: "A comprehensive system for real estate managers and residents.",
+            brief: "Web platform for building managers and residents: amenity bookings, inspections, document expiry reminders and real-time alerts.",
+            seoTitle: "Building Management System",
             description: "A Building Management System (BMS) designed to help real estate owners, building managers, committees/boards, and residents run a building smoothly. It brings day‑to‑day tasks into one place: bookings, inspections, announcements, documents, and instant alerts.",
             role: "Full Stack Developer",
             tech: "React, Node.js, Cloudinary, Email Services",
@@ -166,7 +107,8 @@ export const content = {
             id: "tgif-food",
             title: "TGIF Dabba",
             category: "Restaurant CMS & Delivery",
-            brief: "Comprehensive CMS and delivery platform with Stripe payments.",
+            brief: "Restaurant CMS and customer delivery platform with Stripe payments, daily menu publishing and role-based order management.",
+            seoTitle: "TGIF Dabba Restaurant CMS",
             description: "A robust full-stack solution featuring a restaurant CMS and customer-facing delivery platform. Built with React, Node.js, and MongoDB, it facilitates secure payments via Stripe, daily menu scheduling, and real-time order tracking. The system integrates complex inventory management with role-based authentication (JWT), ensuring seamless operations and financial security.",
             role: "Full Stack Developer",
             tech: "React, Node.js, MongoDB, Express, Stripe, Tailwind CSS",
@@ -187,7 +129,8 @@ export const content = {
             id: "around-you",
             title: "AroundYou",
             category: "Location-Based Ecosystem",
-            brief: "Feature-rich platform for real-time local commerce and delivery.",
+            brief: "React Native app for local commerce: multi-shop carts, PostGIS delivery-zone validation, real-time order and runner tracking.",
+            seoTitle: "AroundYou Local Delivery App",
             description: "A sophisticated location-aware mobile application serving both consumers and merchants. Built with a scalable React Native architecture, it features real-time order tracking via Supabase, geospatial delivery zone validation using PostGIS, and a robust state management system with Zustand and React Query. The platform supports multi-shop carts, live runner tracking, and comprehensive merchant dashboards.",
             role: "Mobile Architect & Lead Developer",
             tech: "React Native, Supabase, PostGIS, TypeScript, NativeWind",
@@ -251,7 +194,6 @@ export const content = {
         address: "Central London, United Kingdom",
         location: "Central London, United Kingdom — working with clients worldwide",
         phone: "03029309083",
-        email: "Vibe.coderz83@gmail.com",
-        mapUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3399.0494498305604!2d74.3587!3d31.5204!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3919000000000000%3A0x0!2zMzHCsDMxJzEzLjQiTiA3NMKwMjEnMzEuMyJF!5e0!3m2!1sen!2s!4v1633023222542!5m2!1sen!2s"
+        email: "Vibe.coderz83@gmail.com"
     }
 };

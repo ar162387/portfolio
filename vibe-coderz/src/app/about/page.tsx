@@ -3,8 +3,8 @@ import { PageIntro, Label, Process, CTA } from "@/components/studio/Shared";
 import { pageMetadata } from "@/lib/seo";
 import { FounderNote } from "@/components/studio/VoiceSections";
 export const metadata = pageMetadata(
-  "The Studio",
-  "Meet Shah Abdur Rehman, the founder of Vibecoderzz, building AI receptionists and custom CRM, booking and invoicing software for service businesses.",
+  "Shah Abdur Rehman, Founder",
+  "Meet Shah Abdur Rehman, founder of Vibecoderzz, who builds AI receptionists and custom CRM, booking and invoicing software for service businesses.",
   "/about",
 );
 export default function About() {

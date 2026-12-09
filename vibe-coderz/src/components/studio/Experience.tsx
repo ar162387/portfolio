@@ -114,10 +114,10 @@ export function MotionControl() {
       disabled={reduced}
       aria-label={
         reduced
-          ? "Reduced motion enabled by your system"
+          ? "Reduced motion, enabled by your system"
           : enabled
-            ? "Turn off site motion"
-            : "Turn on site motion"
+            ? "Motion on, turn off site motion"
+            : "Motion off, turn on site motion"
       }
       aria-pressed={enabled}
       onClick={() => {

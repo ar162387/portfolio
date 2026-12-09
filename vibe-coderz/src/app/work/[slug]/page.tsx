@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { projects } from "@/data/studio";
 import { PageIntro, Label, Button, CTA } from "@/components/studio/Shared";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, jsonLd, breadcrumbLd } from "@/lib/seo";
 const context: Record<
   string,
   { problem: string; approach: string; features: string[] }
@@ -76,7 +76,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const p = projects.find((p) => p.id === slug);
   return p
-    ? pageMetadata(`${p.title} Case Study`, p.brief, `/work/${slug}`)
+    ? pageMetadata(`${p.seoTitle} Case Study`, p.brief, `/work/${slug}`)
     : { title: "Project not found" };
 }
 export default async function CasePage({
@@ -161,6 +161,18 @@ export default async function CasePage({
           <Button href="/work">Back to selected work</Button>
         </div>
       </section>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(
+            breadcrumbLd([
+              { name: "Home", path: "/" },
+              { name: "Selected work", path: "/work" },
+              { name: p.title, path: `/work/${p.id}` },
+            ]),
+          ),
+        }}
+      />
       <CTA />
     </>
   );

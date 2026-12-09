@@ -2,8 +2,8 @@ import { WorkGrid } from "@/components/studio/Interactive";
 import { PageIntro, CTA } from "@/components/studio/Shared";
 import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata(
-  "Selected Work & Case Studies",
-  "Explore custom CRM systems, mobile apps, restaurant platforms, and building management software by Vibecoderzz.",
+  "Selected Work: CRM, Mobile & Business Software",
+  "Five delivered projects: a sales CRM, a building management system, a restaurant delivery platform, and two mobile apps. Browse the builds.",
   "/work",
 );
 export default function WorkPage() {

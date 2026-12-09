@@ -1,9 +1,16 @@
 import { DeliveryBlueprint } from "@/components/studio/Experience";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { services, studio } from "@/data/studio";
+import { services } from "@/data/studio";
 import { PageIntro, Label, Button, CTA } from "@/components/studio/Shared";
-import { pageMetadata, jsonLd, absolute } from "@/lib/seo";
+import {
+  pageMetadata,
+  jsonLd,
+  absolute,
+  organizationId,
+  areaServed,
+  breadcrumbLd,
+} from "@/lib/seo";
 import { CareSection, DemoSection } from "@/components/studio/VoiceSections";
 import { CallExample } from "@/components/studio/CallExample";
 // Only the two current services are valid routes, including direct URL visits.
@@ -20,7 +27,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const s = services.find((s) => s.slug === slug);
   return s
-    ? pageMetadata(s.name, s.detail, `/services/${slug}`)
+    ? pageMetadata(s.seoTitle, s.seoDescription, `/services/${slug}`)
     : { title: "Service not found" };
 }
 export default async function ServicePage({
@@ -87,15 +94,26 @@ export default async function ServicePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: jsonLd({
-            "@type": "Service",
-            name: s.name,
-            description: s.detail,
-            url: absolute(`/services/${s.slug}`),
-            provider: {
-              "@type": "Organization",
-              name: studio.name,
-              url: studio.url,
-            },
+            "@graph": [
+              {
+                "@type": "Service",
+                "@id": absolute(`/services/${s.slug}#service`),
+                name: s.name,
+                serviceType:
+                  s.slug === "voice-agents"
+                    ? "AI voice receptionist"
+                    : "Custom software development",
+                description: s.seoDescription,
+                url: absolute(`/services/${s.slug}`),
+                provider: { "@id": organizationId() },
+                areaServed,
+              },
+              breadcrumbLd([
+                { name: "Home", path: "/" },
+                { name: "Services", path: "/services" },
+                { name: s.name, path: `/services/${s.slug}` },
+              ]),
+            ],
           }),
         }}
       />

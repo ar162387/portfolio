@@ -32,3 +32,18 @@ export function jsonLd(data: object) {
 export function absolute(path: string) {
   return new URL(path, studio.url).toString();
 }
+export const organizationId = () => absolute("/#organization");
+export const areaServed = ["United States", "United Kingdom", "Australia"].map(
+  (name) => ({ "@type": "Country", name }),
+);
+export function breadcrumbLd(items: { name: string; path: string }[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: absolute(item.path),
+    })),
+  };
+}
