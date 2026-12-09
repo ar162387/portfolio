@@ -8,6 +8,7 @@ import { Footer } from "@/components/studio/Shared";
 import { studio } from "@/data/studio";
 import { jsonLd, absolute, organizationId, areaServed } from "@/lib/seo";
 import { Analytics } from "@/components/studio/Analytics";
+import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { VoiceAssistantMount } from "@/components/studio/VoiceAssistantMount";
 export const metadata: Metadata = {
   metadataBase: new URL(studio.url),
@@ -43,6 +44,7 @@ export default function RootLayout({
       </head>
       <body>
         <Analytics />
+        <VercelAnalytics />
         <a className="skip-link" href="#main">
           Skip to content
         </a>
