@@ -161,3 +161,28 @@
 .salon-demo-details { border-top: 1px solid var(--line); padding: 20px 0; font-size: 13px; line-height: 1.8; }
 .salon-demo-details summary { cursor: pointer; }
 .salon-demo-details p { margin: 14px 0; }
+
+/* Simplified homepage (Dec 2026): one heading per block, live demo in hero */
+.simple-heading { font-size: clamp(36px, 4.6vw, 62px); line-height: 1.05; letter-spacing: -.05em; max-width: 760px; }
+.voice-coverage-grid h3, .voice-care-grid h3 { min-height: 0; font-size: clamp(20px, 2vw, 27px); line-height: 1.2; letter-spacing: -.035em; }
+.voice-care-grid article { border-top: 1px solid var(--line); padding-top: 25px; }
+.voice-care-grid svg { color: var(--orange); margin-bottom: 20px; }
+.services-section { padding-top: 90px; padding-bottom: 90px; }
+.simple-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 45px; }
+.simple-offers article { display: flex; flex-direction: column; gap: 14px; padding: 30px; background: var(--surface-raised); border: 1px solid var(--surface-border); border-radius: 6px; }
+.simple-offers svg { color: var(--orange); }
+.simple-offers h3 { font-size: clamp(22px, 2.1vw, 29px); line-height: 1.15; letter-spacing: -.04em; margin-top: 8px; }
+.simple-offers p { color: var(--text-soft); font-size: 15px; line-height: 1.6; flex: 1; }
+.hero-demo { align-self: center; min-width: 0; padding: 24px; background: var(--surface-raised); border: 1px solid var(--surface-border); border-radius: 8px; box-shadow: 8px 9px 0 var(--surface); scroll-margin-top: 110px; }
+.hero-demo-top h2 { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.15; letter-spacing: -.04em; margin-top: 10px; }
+.hero-demo-live { display: inline-flex; align-items: center; gap: 7px; font: 11px monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--orange); }
+.hero-demo-live i { width: 8px; height: 8px; border-radius: 50%; background: #3fbf6f; }
+.hero-demo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.hero-demo-chips button { min-height: 40px; padding: 9px 15px; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 30px; cursor: pointer; }
+.hero-demo-chips button[aria-pressed="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.hero-demo-hint { margin-top: 12px; font-size: 13px; color: var(--text-soft); }
+.cta-inner > h2 { font-size: clamp(36px, 4.6vw, 62px); line-height: 1.05; letter-spacing: -.05em; }
+@media (max-width: 850px) {
+  .simple-offers { grid-template-columns: 1fr; }
+  .hero-demo { padding: 18px; }
+}

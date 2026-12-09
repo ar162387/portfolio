@@ -1,8 +1,8 @@
 import { DiscoveryCallAutoOpen, DiscoveryCallLink } from "@/components/studio/DiscoveryCallLink";
-import { ArrowDown, ArrowUpRight, Moon, PhoneIncoming, Users } from "lucide-react";
-import { CallExample } from "@/components/studio/CallExample";
-import { CareSection, DemoSection, FounderNote } from "@/components/studio/VoiceSections";
-import { Button, Label, ServicesSection, Process, CTA } from "@/components/studio/Shared";
+import { ArrowUpRight, Moon, PhoneIncoming, Users } from "lucide-react";
+import { HeroDemo } from "@/components/studio/HeroDemo";
+import { CareSection, FounderNote } from "@/components/studio/VoiceSections";
+import { Label, ServicesSection, Process, CTA } from "@/components/studio/Shared";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -19,32 +19,29 @@ export default function Home() {
   return <>
     <DiscoveryCallAutoOpen />
     <section className="hero voice-hero shell">
-      <div className="hero-topline"><Label>AI VOICE AGENTS FOR SERVICE BUSINESSES</Label><span className="availability"><i /> USA · UK · Australia</span></div>
+      <div className="hero-topline"><Label>AI RECEPTIONISTS · CRM · AUTOMATION</Label><span className="availability"><i /> USA · UK · Australia</span></div>
       <div className="hero-body">
         <div className="hero-copy">
-          <h1>You’re needed<br /><em>elsewhere.</em></h1>
-          <p>On a job. With a client. Finally off the clock.<br />We build and look after AI receptionists that answer routine questions, capture enquiries and help callers book.</p>
-          <div className="hero-actions"><Button href="#call-example">See a call unfold</Button><DiscoveryCallLink className="text-link">Let’s talk about your calls <ArrowUpRight size={17} /></DiscoveryCallLink></div>
-          <div className="hero-footnote"><span className="tiny-cross" aria-hidden="true">✳</span><span>Your call flow. Your booking rules.<br />A team behind the agent.</span></div>
+          <h1>An AI receptionist<br /><em>that answers your calls.</em></h1>
+          <p>For trades, salons and clinics. It answers questions, takes details and books jobs while you work.</p>
+          <div className="hero-actions"><DiscoveryCallLink className="button orange-button">Book a free demo <ArrowUpRight size={18} /></DiscoveryCallLink><a className="text-link" href="#services">What we build <ArrowUpRight size={17} /></a></div>
         </div>
-        <CallExample />
+        <HeroDemo />
       </div>
-      <div className="hero-bottom"><span>HOME SERVICES · HEALTH & BEAUTY</span><a href="#coverage">YOUR DAY, WITH FEWER INTERRUPTIONS <ArrowDown size={14} /></a></div>
     </section>
     <section className="voice-coverage shell" id="coverage">
-      <div className="section-heading"><div><Label>THE PHONE DOESN’T CHECK YOUR DIARY</Label><h2>Good timing?<br /><em>Rarely.</em></h2></div><p>The call matters. So does the work in front of you. Give routine enquiries a way forward when your team can’t pick up.</p></div>
+      <h2 className="simple-heading">Calls you can’t take, <em>answered.</em></h2>
       <div className="voice-coverage-grid">
-        <article><PhoneIncoming size={25} strokeWidth={1.4} /><span>ON THE JOB</span><h3>Hands full.<br />Phone ringing.</h3><p>A service enquiry needs the right questions, a callback number and a clear next step. Your team gets the details to act on.</p></article>
-        <article><Users size={25} strokeWidth={1.4} /><span>WITH A CLIENT</span><h3>One person in front of you.<br />Another on the line.</h3><p>Routine questions and appointment enquiries can follow an agreed flow, while your team gives the person in the room their attention.</p></article>
-        <article><Moon size={25} strokeWidth={1.4} /><span>AFTER HOURS</span><h3>Closed for the day.<br />Still worth answering.</h3><p>Agree what can be answered or requested outside opening hours, and what needs your team when they’re back.</p></article>
+        <article><PhoneIncoming size={25} strokeWidth={1.4} /><h3>On a job</h3></article>
+        <article><Users size={25} strokeWidth={1.4} /><h3>With a customer</h3></article>
+        <article><Moon size={25} strokeWidth={1.4} /><h3>After hours</h3></article>
       </div>
     </section>
-    <DemoSection />
     <ServicesSection />
     <CareSection />
     <FounderNote />
     <Process />
-    <section className="faq-section shell"><Label>BEFORE YOU HAND OVER THE PHONE</Label><div>{questions.map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
+    <section className="faq-section shell"><Label>QUESTIONS</Label><div>{questions.map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
     <CTA />
   </>;
 }

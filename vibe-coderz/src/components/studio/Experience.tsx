@@ -211,31 +211,10 @@ export function ServiceAccordion({ items, onActiveChange }: { items: ServiceItem
 }
 
 const methodSteps = [
-  {
-    name: "Understand your working day",
-    label: "DISCOVER",
-    text: "We trace the enquiries, the tools and the points where your team gets interrupted. Then we agree what should happen instead.",
-    output: "Your workflow, coverage and boundaries, written down.",
-  },
-  {
-    name: "Put it to the test",
-    label: "DEFINE",
-    text: "Try a relevant demo. Change your mind mid-call, ask for an unavailable time, or follow a record through the software. We test the awkward parts together.",
-    output: "A working example and agreed acceptance checks.",
-  },
-  {
-    name: "Connect and launch",
-    label: "DEVELOP",
-    text: "We connect the agreed tools and test what happens when an action succeeds, fails or needs a person. Then we launch the scope you approved.",
-    output:
-      "A checked workflow and a clear route to your team.",
-  },
-  {
-    name: "Stay close to the work",
-    label: "CARE",
-    text: "We agree the review, support and change process before launch. The work after go-live has an owner, too.",
-    output: "Defined ongoing responsibilities and a way to request changes.",
-  },
+  { label: "TALK", name: "Talk", text: "We learn how your calls and jobs come in." },
+  { label: "TRY", name: "Try", text: "You test a demo set up for your business." },
+  { label: "LAUNCH", name: "Launch", text: "We connect your calendar and tools, then go live." },
+  { label: "CARE", name: "Look after", text: "We check calls and make changes when you need them." },
 ];
 export function MethodJourney() {
   const ref = useRef<HTMLElement>(null);
@@ -285,19 +264,9 @@ export function MethodJourney() {
   return (
     <section className="method-journey shell" ref={ref}>
       <div className="method-sticky">
-        <p className="eyebrow">
-          <span className="orange-dot" />
-          FROM FIRST CONVERSATION TO ONGOING CARE
-        </p>
         <h2>
-          Built together.
-          <br />
-          <em>Looked after.</em>
+          How it <em>works.</em>
         </h2>
-        <p>
-          You work directly with the people building. You can see the decisions,
-          test the workflow and know what happens after launch.
-        </p>
         <div className="method-instrument">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle className="dial-base" cx="60" cy="60" r="51" />
@@ -347,13 +316,8 @@ export function MethodJourney() {
                 String(i + 1).padStart(2, "0")
               )}
             </span>
-            <p className="eyebrow">{s.label}</p>
             <h3>{s.name}</h3>
             <p>{s.text}</p>
-            <div className="method-output">
-              <ArrowUpRight size={15} />
-              <span>{s.output}</span>
-            </div>
           </article>
         ))}
       </div>

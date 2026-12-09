@@ -111,3 +111,12 @@
   .appointmentBody { padding-inline: 18px; }
   .appointmentFooter { padding: 14px 18px 18px; }
 }
+.launcherLive { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font: 10px/1.2 monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--orange); font-weight: 400; }
+.launcherLive i { width: 7px; height: 7px; border-radius: 50%; background: #3fbf6f; box-shadow: 0 0 0 0 #3fbf6f88; animation: livePulse 1.8s ease-out infinite; }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 #3fbf6f88; } 100% { box-shadow: 0 0 0 8px #3fbf6f00; } }
+@media (prefers-reduced-motion: reduce) { .launcherLive i { animation: none; } }
+.compactDialog { max-width: none; margin: 14px 0 0; max-height: 520px; border-radius: 10px; }
+.compactDialog .header { display: none; }
+.compactDialog .callVisual { padding: 16px 16px 12px; }
+.compactDialog .modes { margin: 0 16px 12px; }
+.compactDialog .controls { padding: 10px 16px 16px; }

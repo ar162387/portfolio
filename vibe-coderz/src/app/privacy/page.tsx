@@ -1,7 +1,7 @@
 import { PageIntro } from "@/components/studio/Shared";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata("Privacy Policy", "How we use analytics cookies, the optional AI voice assistant and contact enquiries. Google Analytics loads only if you accept it.", "/privacy");
+export const metadata = pageMetadata("Privacy Policy: Analytics, Voice Demos & Enquiries", "How we use analytics cookies, the optional AI voice assistant and contact enquiries. Google Analytics loads only if you accept it.", "/privacy");
 
 export default function Privacy() {
   return (

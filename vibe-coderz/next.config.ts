@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains",
           },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self), payment=()" },
         ],
       },
     ];

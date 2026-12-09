@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, Mic, MicOff, PhoneOff, Send, Volume2, VolumeX, X } from "lucide-react";
 import type { PipecatClient } from "@pipecat-ai/client-js";
 import styles from "./voice-assistant.module.css";
@@ -78,13 +78,15 @@ async function collectConnectionStats(transport: StatsTransport) {
   };
 }
 
-export function VoiceAssistant({ niche, inline = false }: { niche?: NicheKey; inline?: boolean } = {}) {
+export function VoiceAssistant({ niche, inline = false, compact = false }: { niche?: NicheKey; inline?: boolean; compact?: boolean } = {}) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const uid = useId();
   useEffect(() => {
+    if (inline) return;
     const open = () => { if (!dialog.current?.open) dialog.current?.showModal(); };
     window.addEventListener("studio:open-assistant", open);
     return () => window.removeEventListener("studio:open-assistant", open);
-  }, []);
+  }, [inline]);
   const audio = useRef<HTMLAudioElement>(null);
   const client = useRef<PipecatClient | null>(null);
   const cleanup = useRef<(() => Promise<void>) | null>(null);
@@ -876,28 +878,28 @@ export function VoiceAssistant({ niche, inline = false }: { niche?: NicheKey; in
     <>
       {!inline && <button className={`${styles.launcher} voice-launcher`} onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
         <span className={styles.launcherVisual} aria-hidden="true"><span className={styles.launcherWave}>{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.17}s` }} />)}</span></span>
-        <span className={styles.launcherCopy}>Talk with our sales representative<small>Let’s talk · Book an appointment</small></span><ArrowUpRight size={18} aria-hidden="true" />
+        <span className={styles.launcherCopy}><span className={styles.launcherLive}><i /> AI assistant · live</span>Talk to our AI now<small>Ask about prices, demos or a booking</small></span><ArrowUpRight size={18} aria-hidden="true" />
       </button>}
-      <dialog ref={dialog} open={inline || undefined} className={`${styles.dialog} ${inline ? styles.inlineDialog : ""}`} aria-labelledby="voice-title" onCancel={(event) => { event.preventDefault(); close(); }}>
-        <header className={styles.header}><h2 id="voice-title">{niche ? "Sample receptionist" : "Sales Representative"}</h2><div className={styles.headerActions}>{active && <button className={styles.sound} aria-label={sound ? "Mute representative audio" : "Enable representative audio"} aria-pressed={!sound} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}{!inline && <button onClick={close} className={styles.iconButton} aria-label="Close and end conversation"><X size={20} /></button>}</div></header>
+      <dialog ref={dialog} open={inline || undefined} className={`${styles.dialog} ${inline ? styles.inlineDialog : ""} ${compact ? styles.compactDialog : ""}`} aria-labelledby={`${uid}-title`} onCancel={(event) => { event.preventDefault(); close(); }}>
+        <header className={styles.header}><h2 id={`${uid}-title`}>{niche ? "Sample receptionist" : "AI assistant"}</h2><div className={styles.headerActions}>{active && <button className={styles.sound} aria-label={sound ? "Mute representative audio" : "Enable representative audio"} aria-pressed={!sound} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}{!inline && <button onClick={close} className={styles.iconButton} aria-label="Close and end conversation"><X size={20} /></button>}</div></header>
         <div className={styles.callVisual} data-state={status}>
           <div className={styles.waveform} aria-hidden="true">{Array.from({ length: 27 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s`, height: `${12 + (1 - Math.abs(i - 13) / 13) * 34}px` }} />)}</div>
-          <p role="status">{status === "idle" ? niche ? "Play the customer. Start a sample call below." : "Your next step starts with a conversation." : statusLabel}</p>
+          <p role="status">{status === "idle" ? niche ? "Play the customer. Start a sample call below." : "Ask anything. It’s an AI, so speak naturally." : statusLabel}</p>
         </div>
         <div className={styles.modes} role="group" aria-label="Conversation input">
           <button aria-pressed={mode === "talk"} disabled={autoClosing.current || status === "connecting" || status === "recovering"} onClick={() => switchMode("talk")}><Mic size={15} /> Open mic</button>
           <button aria-pressed={mode === "hold"} disabled={autoClosing.current || status === "connecting" || status === "recovering"} onClick={() => switchMode("hold")}><MicOff size={15} /> Push to talk</button>
         </div>
         {(active || messages.length > 0 || interim) && <div className={styles.transcript} ref={transcript} role="log" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">
-          {!messages.length && !interim ? <div className={styles.empty}><p>You’re connected. Say hello or type below.</p></div> : messages.map((message) => <div className={styles.message} data-role={message.role} key={message.id}><span>{message.role === "user" ? "YOU" : niche ? "SAMPLE RECEPTIONIST" : "SALES REPRESENTATIVE"}<time>{message.time}</time></span><p dir="auto">{message.role === "assistant" ? <><span className={styles.spoken}>{message.text.slice(0, message.spoken)}</span><span className={styles.pending}>{message.text.slice(message.spoken)}</span></> : message.text}</p>{message.interrupted && <small>Reply interrupted by the connection.</small>}</div>)}
+          {!messages.length && !interim ? <div className={styles.empty}><p>You’re connected. Say hello or type below.</p></div> : messages.map((message) => <div className={styles.message} data-role={message.role} key={message.id}><span>{message.role === "user" ? "YOU" : niche ? "SAMPLE RECEPTIONIST" : "AI ASSISTANT"}<time>{message.time}</time></span><p dir="auto">{message.role === "assistant" ? <><span className={styles.spoken}>{message.text.slice(0, message.spoken)}</span><span className={styles.pending}>{message.text.slice(message.spoken)}</span></> : message.text}</p>{message.interrupted && <small>Reply interrupted by the connection.</small>}</div>)}
           {(interim || speechPending) && <div className={styles.message} data-role="user"><span>YOU · {speechPending === "transcribing" ? "TRANSCRIBING" : "SPEAKING"}</span><p>{interim || (speechPending === "transcribing" ? "Transcribing…" : "Listening…")}</p></div>}
         </div>}
         {error && <p className={styles.error} role="alert">{error}</p>}
         {niche && sampleEmail && <div className={styles.appointmentShortcut}><button onClick={() => setAppointmentOpen(true)}>View appointment</button></div>}
         {niche && emailMessage && !appointmentOpen && <p className={styles.error} role="status">{emailMessage}</p>}
         {needsPlayback && <button className={styles.playback} onClick={() => { void audio.current?.play().then(() => setNeedsPlayback(false)).catch(() => {}); }}><Volume2 size={16} /> Tap to hear the assistant</button>}
-        {active && status !== "recovering" && <form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor="studio-message">Your message</label><input id="studio-message" disabled={autoClosing.current} value={draft} maxLength={2000} onChange={(event) => setDraft(event.target.value)} placeholder="Type a message…" autoComplete="off" /><button aria-label="Send message" disabled={autoClosing.current || !draft.trim() || sending} type="submit"><Send size={18} /></button></form>}
-        {active && <details className={styles.devices}><summary>Microphone settings</summary><div><label htmlFor="studio-mic">Microphone</label><select id="studio-mic" disabled={autoClosing.current || status === "recovering"} value={selectedMic} onChange={(event) => { setSelectedMic(event.target.value); client.current?.updateMic(event.target.value); }}><option value="">System default</option>{mics.filter((device) => device.deviceId).map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || "Microphone"}</option>)}</select></div></details>}
+        {active && status !== "recovering" && <form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor={`${uid}-message`}>Your message</label><input id={`${uid}-message`} disabled={autoClosing.current} value={draft} maxLength={2000} onChange={(event) => setDraft(event.target.value)} placeholder="Type a message…" autoComplete="off" /><button aria-label="Send message" disabled={autoClosing.current || !draft.trim() || sending} type="submit"><Send size={18} /></button></form>}
+        {active && <details className={styles.devices}><summary>Microphone settings</summary><div><label htmlFor={`${uid}-mic`}>Microphone</label><select id={`${uid}-mic`} disabled={autoClosing.current || status === "recovering"} value={selectedMic} onChange={(event) => { setSelectedMic(event.target.value); client.current?.updateMic(event.target.value); }}><option value="">System default</option>{mics.filter((device) => device.deviceId).map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || "Microphone"}</option>)}</select></div></details>}
         <div className={styles.controls}>
           {active ? <>{mode === "talk" && <button className={styles.mute} disabled={autoClosing.current || status === "recovering"} aria-pressed={muted} onClick={() => mic(muted)}>{muted ? <MicOff size={18} /> : <Mic size={18} />}{muted ? "Unmute mic" : "Mute mic"}</button>}{mode === "hold" && <button className={styles.hold} disabled={autoClosing.current || status === "recovering"} aria-pressed={holding} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(true); }} onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onLostPointerCapture={() => hold(false)} onBlur={() => hold(false)} onKeyDown={(event) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); hold(true); } }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); hold(false); } }}><Mic size={18} />{holding ? "Listening…" : "Hold to talk"}</button>}<button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} /> End</button></> : status === "connecting" ? <button className={styles.start} onClick={() => void end("connection_cancelled")}>Cancel connection</button> : <><button className={styles.start} onClick={() => void (conversationId.current ? reconnect() : start())}><Mic size={18} />{conversationId.current ? "Reconnect" : "Start talking"}<ArrowUpRight size={18} /></button>{conversationId.current && <button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} />End</button>}</>}
         </div>

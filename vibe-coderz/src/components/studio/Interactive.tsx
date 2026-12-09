@@ -98,7 +98,7 @@ export function Navigation() {
           }
           aria-label="Vibecoderzz home"
         >
-          <Brand />
+          <Brand preload />
         </Link>
         <div className="nav-actions">
           <button

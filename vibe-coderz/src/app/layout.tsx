@@ -64,6 +64,7 @@ export default function RootLayout({
                   email: studio.email,
                   description:
                     "AI receptionists and custom CRM, booking and invoicing software for service businesses.",
+                  logo: absolute("/logo-vc.png"),
                   sameAs: ["https://www.instagram.com/vibecoderzai/"],
                   areaServed,
                   address: {
