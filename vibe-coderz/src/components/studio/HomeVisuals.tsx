@@ -31,13 +31,13 @@ function InView({ as: Tag = "div", className = "", replayEvery, children }: { as
 
 const strip = ["AI receptionist", "Plumbers", "Heating & HVAC", "Electricians", "Garage doors", "Salons", "Clinics", "Custom CRM", "Booking & invoicing", "Workflow automation"];
 
-export function KeywordStrip() {
+export function KeywordStrip({ items = strip, label = "Who we work with and what we build" }: { items?: string[]; label?: string }) {
   return (
-    <div className="kw-strip" aria-label="Who we work with and what we build">
+    <div className="kw-strip" aria-label={label}>
       <div className="kw-track">
         {[0, 1].map((copy) => (
           <ul key={copy} aria-hidden={copy === 1 || undefined}>
-            {strip.map((s) => <li key={s}>{s}</li>)}
+            {items.map((s) => <li key={s}>{s}</li>)}
           </ul>
         ))}
       </div>
@@ -72,11 +72,11 @@ export function MissedCalls() {
   );
 }
 
-export function CallToJob() {
+export function CallToJob({ heading, anchor = false }: { heading?: ReactNode; anchor?: boolean }) {
   return (
     <InView as="section" className="call-to-job shell" replayEvery={12000}>
-      <div id="services" className="anchor" />
-      <h2 className="simple-heading">From call to <em>booked job.</em></h2>
+      {anchor && <div id="services" className="anchor" />}
+      <h2 className="simple-heading">{heading ?? <>From call to <em>booked job.</em></>}</h2>
       <div className="ctj-grid">
         <article className="ctj-card">
           <div className="ctj-visual ctj-call" aria-hidden="true">

@@ -32,7 +32,7 @@ export default function Home() {
     </section>
     <KeywordStrip />
     <MissedCalls />
-    <CallToJob />
+    <CallToJob anchor />
     <FounderNote />
     <Process />
     <section className="faq-section shell"><Label>QUESTIONS</Label><div>{questions.map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>

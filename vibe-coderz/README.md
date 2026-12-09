@@ -1,6 +1,6 @@
 # Vibecoderzz — AI receptionists & custom business software
 
-A multi-page studio website built with Next.js 16, React 19, TypeScript, and Tailwind CSS. The two public offers are AI voice receptionists and custom CRM, booking and invoicing software, serving businesses in the USA, UK and Australia. The visual identity combines warm ivory, ink, burnt orange, editorial typography, and a contained orbital hero.
+A multi-page studio website built with Next.js 16, React 19, TypeScript, and Tailwind CSS. The two public offers are AI voice receptionists and custom CRM, booking and invoicing software, serving businesses in the USA, UK and Australia. The visual identity combines warm ivory, ink, burnt orange and editorial typography. Pages use little text and let small animated product mockups carry the meaning (see `docs/visual-site-redesign.md`).
 
 ## Run locally
 
@@ -36,6 +36,9 @@ PostgreSQL on the planned AWS EC2 backend; the Vercel site only renders and prox
 - `src/components/studio/Shared.tsx`: reusable server-rendered sections.
 - `src/components/studio/Interactive.tsx`: navigation, project filtering, the guided email brief, and pointer-responsive orbital motion.
 - `src/components/studio/Experience.tsx`: motion preferences, scroll methodology, service disclosures and diagrams, screenshot explorer, reading guide, and studio principles.
+- `src/components/studio/HomeVisuals.tsx`: animated mockup sections (keyword strip, missed-call notifications, call-to-job cards) reused on the homepage, About and service pages.
+- `src/components/studio/HeroDemo.tsx`: the live sample-receptionist demo with niche chips.
+- `src/app/voice-agency.css`: styles for the visual sections and mockups.
 - `src/app/experience.css`: interaction states and motion treatments.
 - `src/app/globals.css`: responsive design system.
 

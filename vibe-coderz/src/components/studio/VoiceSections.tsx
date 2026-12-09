@@ -1,16 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, AudioLines, ClipboardCheck, Headphones, SlidersHorizontal } from "lucide-react";
-import { AssistantTrigger } from "./AssistantTrigger";
-import { Button, Label } from "./Shared";
-
-export function DemoSection() {
-  const available = Boolean(process.env.VOICE_AGENT_URL && process.env.VOICE_AGENT_TOKEN);
-  return <section className="voice-demo-section shell" id="demo">
-    <div><Label>HEAR HOW WE THINK. TRY HOW WE TALK.</Label><h2>Go on.<br /><em>Ask the awkward question.</em></h2><p>A caller changes their mind. A date is unavailable. Someone asks something unexpected. That&apos;s where a useful agent earns its place.</p></div>
-    <div className="voice-demo-invite"><AudioLines size={34} strokeWidth={1.3} /><h3>{available ? "Meet the studio's own AI assistant." : "Let's put your calls to the test."}</h3><p>{available ? "Ask about our services or discuss a project. This is our website assistant; your business's receptionist is configured and tested separately." : "Tell us the questions your team hears every day. We'll walk through a relevant demo and agree what your receptionist should handle."}</p>{available ? <AssistantTrigger /> : <Button href="/contact">Request a demo for your business</Button>}<small>{available ? "Opens a conversation. Your microphone stays off until you choose to start." : "A real conversation about your workflow. No need to replace your CRM."}</small></div>
-  </section>;
-}
+import { ArrowUpRight, ClipboardCheck, Headphones, SlidersHorizontal } from "lucide-react";
+import { Label } from "./Shared";
 
 export function CareSection() {
   const care = [

@@ -11,8 +11,9 @@ import {
   areaServed,
   breadcrumbLd,
 } from "@/lib/seo";
-import { CareSection, DemoSection } from "@/components/studio/VoiceSections";
-import { CallExample } from "@/components/studio/CallExample";
+import { CareSection } from "@/components/studio/VoiceSections";
+import { HeroDemo } from "@/components/studio/HeroDemo";
+import { CallToJob, MissedCalls } from "@/components/studio/HomeVisuals";
 // Only the two current services are valid routes, including direct URL visits.
 export const dynamicParams = false;
 
@@ -52,6 +53,7 @@ export default async function ServicePage({
         title={s.slug === "voice-agents" ? "You’re needed elsewhere. Your callers still need you." : "The call is over. The admin doesn’t have to take all day."}
         description={s.summary}
       />
+      {s.slug === "voice-agents" ? <MissedCalls /> : <CallToJob heading={<>From enquiry to <em>paid invoice.</em></>} />}
       <section className="detail-layout shell">
         <div className="detail-body">
           <h2>{s.slug === "voice-agents" ? "A receptionist built around your working day." : "From enquiry to booking and invoice."}</h2>
@@ -62,9 +64,6 @@ export default async function ServicePage({
             group={s.group}
             service={s.slug}
           />
-          <p>
-            {s.slug === "voice-agents" ? "An appointment request stays a request until it is confirmed. We agree the actions your agent can take, test the connections and decide what happens when it needs a person." : "We agree the workflow, integrations and handover before development begins. Your team sees the working product along the way, so the build stays close to the work."}
-          </p>
           <Link href="/work" className="text-link">
             Explore our project work ↗
           </Link>
@@ -76,7 +75,7 @@ export default async function ServicePage({
           <Button href={s.slug === "voice-agents" ? "/contact" : "/contact?service=software"}>{s.slug === "voice-agents" ? "Request your demo" : "Discuss your workflow"}</Button>
         </aside>
       </section>
-      {s.slug === "voice-agents" && <><section className="voice-service-heading shell"><Label>FROM HELLO TO A USEFUL NEXT STEP</Label><h2>Follow the enquiry.</h2><p>Explore an illustrated call flow. Then tell us what your own callers need.</p></section><div className="voice-example-detail"><CallExample /></div><DemoSection /><CareSection /></>}
+      {s.slug === "voice-agents" && <><section className="service-demo shell"><HeroDemo /></section><CareSection /></>}
       <section className="shell page-content">
         <Label>{s.slug === "voice-agents" ? "SOFTWARE FOR THE NEXT STEP" : "HELP WITH THE FIRST ENQUIRY"}</Label>
         <div className="service-links">

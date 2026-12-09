@@ -324,3 +324,7 @@
 
 :root { --ok-text: #1d6b3d; }
 :root[data-theme="dark"] { --ok-text: #5fd08b; }
+
+/* Service page live demo */
+.service-demo { padding-block: 40px 90px; display: grid; justify-items: center; }
+.service-demo .hero-demo { width: min(620px, 100%); }
