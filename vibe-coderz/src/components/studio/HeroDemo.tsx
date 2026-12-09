@@ -14,6 +14,9 @@ export function HeroDemo() {
   const [active, setActive] = useState(demos[0]);
   return (
     <div className="hero-demo" id="try">
+      <span className="hero-tag t1" aria-hidden="true"><i /> Answering now</span>
+      <span className="hero-tag t2" aria-hidden="true">✓ Booked · Thu 2:30</span>
+      <span className="hero-tag t3" aria-hidden="true">Saved to CRM</span>
       <div className="hero-demo-top">
         <span className="hero-demo-live"><i aria-hidden="true" /> Live demo</span>
         <h2>Call a sample receptionist</h2>

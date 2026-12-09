@@ -82,8 +82,16 @@ export function CTA({ software = false }: { software?: boolean }) {
   return (
     <section className="cta-section">
       <div className="shell cta-inner">
-        <h2>{software ? <>Where does the work <em>get stuck?</em></> : <>Hear it with <em>your business.</em></>}</h2>
         <div>
+          <h2>{software ? <>Where does the work <em>get stuck?</em></> : <>Hear it with <em>your business.</em></>}</h2>
+          <ul className="cta-trust">
+            <li>You talk to the person building it</li>
+            <li>Tested with you before launch</li>
+            <li>Changes when you need them</li>
+          </ul>
+        </div>
+        <div>
+          <p className="cta-line">{software ? "Show us the spreadsheet. We’ll find the first fix." : "Tell us what callers ask. We’ll set up a demo."}</p>
           <Button href={software ? "/contact?service=software" : "/contact"}>{software ? "Discuss your workflow" : "Book a free demo"}</Button>
         </div>
         <span className="cta-orbit" aria-hidden="true" />

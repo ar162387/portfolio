@@ -1,0 +1,121 @@
+"use client";
+
+import Link from "next/link";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, Check, Moon, PhoneIncoming, Users } from "lucide-react";
+
+/** Adds `is-in` once the element scrolls into view, so CSS animations start then.
+ *  With `replayEvery` (ms), the sequence restarts while the section stays on screen. */
+function InView({ as: Tag = "div", className = "", replayEvery, children }: { as?: "div" | "section"; className?: string; replayEvery?: number; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+  const [cycle, setCycle] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) setInView(true);
+      if (visible && !replayEvery) io.disconnect();
+    }, { threshold: 0, rootMargin: "0px 0px -20% 0px" });
+    io.observe(el);
+    const timer = replayEvery ? window.setInterval(() => {
+      if (visible && document.documentElement.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches) setCycle((c) => c + 1);
+    }, replayEvery) : 0;
+    return () => { io.disconnect(); window.clearInterval(timer); };
+  }, [replayEvery]);
+  // Changing the key remounts the children, which restarts their CSS animations.
+  return <Tag ref={ref as React.RefObject<HTMLDivElement>} className={`${className} ${inView ? "is-in" : ""}`}><React.Fragment key={cycle}>{children}</React.Fragment></Tag>;
+}
+
+const strip = ["AI receptionist", "Plumbers", "Heating & HVAC", "Electricians", "Garage doors", "Salons", "Clinics", "Custom CRM", "Booking & invoicing", "Workflow automation"];
+
+export function KeywordStrip() {
+  return (
+    <div className="kw-strip" aria-label="Who we work with and what we build">
+      <div className="kw-track">
+        {[0, 1].map((copy) => (
+          <ul key={copy} aria-hidden={copy === 1 || undefined}>
+            {strip.map((s) => <li key={s}>{s}</li>)}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const moments = [
+  { Icon: PhoneIncoming, title: "On a job", time: "9:14 am", line: "Boiler service", result: "Booked · Mon 9:00" },
+  { Icon: Users, title: "With a customer", time: "2:03 pm", line: "Leaking tap, new customer", result: "Details sent to you" },
+  { Icon: Moon, title: "After hours", time: "11:42 pm", line: "No heating, urgent", result: "Callback booked · 8:00" },
+];
+
+export function MissedCalls() {
+  return (
+    <InView as="section" className="voice-coverage shell moments">
+      <h2 className="simple-heading">Calls you can’t take, <em>answered.</em></h2>
+      <div className="moments-grid">
+        {moments.map(({ Icon, title, time, line, result }, i) => (
+          <article key={title} style={{ ["--d" as string]: `${i * 0.25}s` }}>
+            <div className="moment-head"><Icon size={22} strokeWidth={1.5} /><h3>{title}</h3></div>
+            <div className="notif" aria-hidden="true">
+              <div className="notif-row"><span className="notif-app">AI receptionist</span><span>{time}</span></div>
+              <p className="notif-line">Call answered · {line}</p>
+              <p className="notif-result"><Check size={13} /> {result}</p>
+            </div>
+            <p className="sr-only">{`${line}: ${result}`}</p>
+          </article>
+        ))}
+      </div>
+    </InView>
+  );
+}
+
+export function CallToJob() {
+  return (
+    <InView as="section" className="call-to-job shell" replayEvery={12000}>
+      <div id="services" className="anchor" />
+      <h2 className="simple-heading">From call to <em>booked job.</em></h2>
+      <div className="ctj-grid">
+        <article className="ctj-card">
+          <div className="ctj-visual ctj-call" aria-hidden="true">
+            <div className="ctj-top"><span className="ctj-dot" /> Live call <span className="ctj-bars">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span></div>
+            <p className="bubble caller">Can someone fix my boiler Thursday?</p>
+            <p className="bubble agent">Thursday 2:30 works. You’re booked.</p>
+            <div className="slot"><span>THU</span><strong>2:30 PM</strong><em><Check size={12} /> Booked</em></div>
+          </div>
+          <h3>AI receptionist</h3>
+          <p>Answers, takes details, books the job.</p>
+          <Link className="text-link" href="/services/voice-agents">AI receptionists <ArrowUpRight size={16} /></Link>
+        </article>
+        <article className="ctj-card">
+          <div className="ctj-visual ctj-crm" aria-hidden="true">
+            <div className="ctj-top">Your CRM</div>
+            <div className="kanban">
+              <div><span>New</span><b className="lead moving">Sarah K. · Boiler</b><b className="lead">Tom B. · Tap</b></div>
+              <div><span>Booked</span><b className="lead ghost">Sarah K. · Boiler</b><b className="lead">Lea M. · Service</b></div>
+              <div><span>Paid</span><b className="lead">Dan R. · Radiator</b></div>
+            </div>
+          </div>
+          <h3>CRM & business software</h3>
+          <p>Customers, jobs and invoices in one place.</p>
+          <Link className="text-link" href="/services/custom-software">Business software <ArrowUpRight size={16} /></Link>
+        </article>
+        <article className="ctj-card">
+          <div className="ctj-visual ctj-flow" aria-hidden="true">
+            <div className="ctj-top">Automation <span className="ctj-run">Running</span></div>
+            <ol>
+              <li>Call ends</li>
+              <li>Saved to CRM</li>
+              <li>Text sent to customer</li>
+              <li>You get notified</li>
+            </ol>
+          </div>
+          <h3>Automation</h3>
+          <p>Connects them, so nothing gets typed twice.</p>
+        </article>
+      </div>
+    </InView>
+  );
+}

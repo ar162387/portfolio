@@ -120,3 +120,9 @@
 .compactDialog .callVisual { padding: 16px 16px 12px; }
 .compactDialog .modes { margin: 0 16px 12px; }
 .compactDialog .controls { padding: 10px 16px 16px; }
+@media (max-width: 540px) {
+  .launcher { width: auto; max-width: calc(100vw - 32px); padding: 8px 14px 8px 8px; }
+  .launcher small { display: none; }
+  .launcherVisual { width: 40px; height: 40px; }
+  .launcherLive { margin-bottom: 2px; }
+}

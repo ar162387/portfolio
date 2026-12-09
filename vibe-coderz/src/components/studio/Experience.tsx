@@ -211,10 +211,22 @@ export function ServiceAccordion({ items, onActiveChange }: { items: ServiceItem
 }
 
 const methodSteps = [
-  { label: "TALK", name: "Talk", text: "We learn how your calls and jobs come in." },
-  { label: "TRY", name: "Try", text: "You test a demo set up for your business." },
-  { label: "LAUNCH", name: "Launch", text: "We connect your calendar and tools, then go live." },
-  { label: "CARE", name: "Look after", text: "We check calls and make changes when you need them." },
+  {
+    label: "TALK", name: "Talk", text: "We learn how your calls and jobs come in.",
+    visual: <div className="mv mv-notes"><div className="mv-top">Notes from our first call</div><ul><li>Calls missed while on jobs</li><li>After 6 pm goes to voicemail</li><li>Bookings in a paper diary</li></ul><p className="mv-goal">Goal: never miss a job</p></div>,
+  },
+  {
+    label: "TRY", name: "Try", text: "You test a demo set up for your business.",
+    visual: <div className="mv mv-tests"><div className="mv-top">Test calls <span className="mv-wave">{Array.from({ length: 7 }, (_, i) => <i key={i} />)}</span></div><ul><li>Books a boiler service</li><li>Treats “no hot water” as urgent</li><li>Takes a callback number</li></ul></div>,
+  },
+  {
+    label: "LAUNCH", name: "Launch", text: "We connect your calendar and tools, then go live.",
+    visual: <div className="mv mv-connect"><div className="mv-top">Your setup <span className="mv-live"><i /> Live</span></div><div className="mv-hub"><span className="mv-node main">Your phone number</span><span className="mv-arrow" /><span className="mv-node ai">AI receptionist</span></div><div className="mv-tools"><span>Calendar</span><span>CRM</span><span>Text messages</span></div></div>,
+  },
+  {
+    label: "CARE", name: "Look after", text: "We check calls and make changes when you need them.",
+    visual: <div className="mv mv-review"><div className="mv-top">Weekly review</div><ul><li><b>Handled</b> Boiler quote</li><li className="warn"><b>Fixed</b> Asked about parking, answer added</li><li><b>Updated</b> New Saturday hours</li></ul></div>,
+  },
 ];
 export function MethodJourney() {
   const ref = useRef<HTMLElement>(null);
@@ -267,6 +279,7 @@ export function MethodJourney() {
         <h2>
           How it <em>works.</em>
         </h2>
+        <p className="method-example">Example: Oak Heating &amp; Plumbing, a sample business.</p>
         <div className="method-instrument">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle className="dial-base" cx="60" cy="60" r="51" />
@@ -318,6 +331,7 @@ export function MethodJourney() {
             </span>
             <h3>{s.name}</h3>
             <p>{s.text}</p>
+            <div className="method-visual" aria-hidden="true">{s.visual}</div>
           </article>
         ))}
       </div>

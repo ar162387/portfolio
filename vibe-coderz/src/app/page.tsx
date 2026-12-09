@@ -1,8 +1,9 @@
 import { DiscoveryCallAutoOpen, DiscoveryCallLink } from "@/components/studio/DiscoveryCallLink";
-import { ArrowUpRight, Moon, PhoneIncoming, Users } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { CallToJob, KeywordStrip, MissedCalls } from "@/components/studio/HomeVisuals";
 import { HeroDemo } from "@/components/studio/HeroDemo";
-import { CareSection, FounderNote } from "@/components/studio/VoiceSections";
-import { Label, ServicesSection, Process, CTA } from "@/components/studio/Shared";
+import { FounderNote } from "@/components/studio/VoiceSections";
+import { Label, Process, CTA } from "@/components/studio/Shared";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -29,16 +30,9 @@ export default function Home() {
         <HeroDemo />
       </div>
     </section>
-    <section className="voice-coverage shell" id="coverage">
-      <h2 className="simple-heading">Calls you can’t take, <em>answered.</em></h2>
-      <div className="voice-coverage-grid">
-        <article><PhoneIncoming size={25} strokeWidth={1.4} /><h3>On a job</h3></article>
-        <article><Users size={25} strokeWidth={1.4} /><h3>With a customer</h3></article>
-        <article><Moon size={25} strokeWidth={1.4} /><h3>After hours</h3></article>
-      </div>
-    </section>
-    <ServicesSection />
-    <CareSection />
+    <KeywordStrip />
+    <MissedCalls />
+    <CallToJob />
     <FounderNote />
     <Process />
     <section className="faq-section shell"><Label>QUESTIONS</Label><div>{questions.map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
