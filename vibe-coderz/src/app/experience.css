@@ -1751,3 +1751,9 @@
 :root[data-theme="dark"] .brief-signal[data-step="2"] .node-c,
 :root[data-theme="dark"] .brief-signal[data-step="3"] .node-b,
 :root[data-theme="dark"] .brief-signal[data-step="3"] .node-c { background: var(--accent-strong); border-color: var(--orange); color: var(--text-on-dark); }
+
+/* Contrast: small labels in the switchers and principle panel (WCAG AA) */
+.blueprint-switches button > span,
+.principle-choices button > span,
+.principle-copy > .eyebrow,
+.principle-copy p { color: var(--muted); }

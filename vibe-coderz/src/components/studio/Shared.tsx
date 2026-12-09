@@ -55,20 +55,20 @@ export function PageIntro({
 }
 export function ServicesSection() {
   const offers = [
-    { Icon: AudioLines, title: "AI receptionist", text: "Answers calls, takes details and books appointments.", href: "/services/voice-agents" },
-    { Icon: Database, title: "CRM & business software", text: "Customers, jobs and invoices in one place.", href: "/services/custom-software" },
-    { Icon: Workflow, title: "Automation", text: "Connects the two, so call details land where you work.", href: null },
+    { Icon: AudioLines, title: "AI receptionist", text: "Answers calls, takes details and books appointments.", href: "/services/voice-agents", link: "AI receptionists" },
+    { Icon: Database, title: "CRM & business software", text: "Customers, jobs and invoices in one place.", href: "/services/custom-software", link: "CRM & business software" },
+    { Icon: Workflow, title: "Automation", text: "Connects the two, so call details land where you work.", href: null, link: null },
   ];
   return (
     <section className="services-section shell" id="services">
       <h2 className="simple-heading">What we <em>build.</em></h2>
       <div className="simple-offers">
-        {offers.map(({ Icon, title, text, href }) => (
+        {offers.map(({ Icon, title, text, href, link }) => (
           <article key={title}>
             <Icon size={30} strokeWidth={1.3} />
             <h3>{title}</h3>
             <p>{text}</p>
-            {href && <Link className="text-link" href={href}>Learn more <ArrowUpRight size={16} /></Link>}
+            {href && <Link className="text-link" href={href}>{link} <ArrowUpRight size={16} /></Link>}
           </article>
         ))}
       </div>
