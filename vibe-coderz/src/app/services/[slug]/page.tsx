@@ -11,7 +11,7 @@ export function generateStaticParams(){return offers.map(({slug})=>({slug}))}
 async function current({params}:Props){const {slug}=await params;return offers.find(i=>i.slug===slug)??notFound()}
 export async function generateMetadata(props:Props){
  const s=await current(props)
- return pageMetadata(s.name,s.title+" "+s.line,"/services/"+s.slug)
+ return pageMetadata(s.seoTitle,s.seoDescription,"/services/"+s.slug)
 }
 export default async function Service(props:Props){
  const s=await current(props),path="/services/"+s.slug

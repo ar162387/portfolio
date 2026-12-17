@@ -6,7 +6,7 @@ import css from "@/components/ticket/Portfolio.module.css";
 import { pageMetadata, jsonLd, breadcrumbLd } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "Our work",
+  "Our work: websites, software, apps and AI",
   "See websites, shops, apps, business software and AI working. Watch both sides of an order or try the AI receptionist.",
   "/work",
 );

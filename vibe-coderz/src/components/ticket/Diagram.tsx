@@ -154,6 +154,33 @@ const stories: Record<string, Story> = {
   },
 };
 
+// Each trade page shows callers from its own trade. Plumbing and heating keeps the general version.
+stories["routing-plumbing-heating"] = stories.routing;
+stories["routing-garage-doors"] = {
+  ...stories.routing,
+  paths: [
+    [MessageCircle, "“Do you cover Croydon?”", "Question", "Answered from your list"],
+    [Clock, "“Can you look at my door on Friday?”", "Visit", "Waiting for your OK"],
+    [CircleAlert, "“It’s stuck open and I can’t lock up.”", "Emergency", "Marked urgent"],
+  ],
+};
+stories["routing-salons"] = {
+  ...stories.routing,
+  source: ["Incoming calls", "A question, a booking or a change"],
+  paths: [
+    [MessageCircle, "“Do you do colour on Saturdays?”", "Question", "Answered from your list"],
+    [Clock, "“Can I have the same stylist as last time?”", "Booking", "Waiting for your OK"],
+    [CircleAlert, "“I need to move my 3pm today.”", "Change", "Flagged for you"],
+  ],
+  say: [
+    "Three callers need different things.",
+    "The AI checks the rules you set.",
+    "It answers a question about your services.",
+    "It takes a booking request for you to confirm.",
+    "It flags a same-day change so you can sort it.",
+  ],
+};
+
 // Draw the object that starts each story. The same ink strokes reappear on the slip.
 function Source({ kind }: { kind: string }) {
   return (

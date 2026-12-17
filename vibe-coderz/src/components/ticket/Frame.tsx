@@ -25,7 +25,7 @@ export function Frame({children}:{children:ReactNode}){
  <Loader/>
  <header className={'mast '+(home?'over':'')}>
  <Link className="signature" href="/" aria-label="Vibecoderzz home"><Mark/>Vibecoderzz</Link>
- <div><DiscoveryCallLink>Book a call</DiscoveryCallLink><button className="press" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>Menu <Menu size={20}/></button></div>
+ <div><DiscoveryCallLink>Book a call</DiscoveryCallLink><button className="press" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}><span className="menu-word">Menu</span> <Menu size={20} aria-hidden/></button></div>
  </header>
  <dialog className="menu-paper" aria-label="Menu" ref={dialog} onClick={e=>{if(e.target===dialog.current||(e.target as Element).closest("a"))dialog.current?.close()}}>
  <div><button aria-label="Close menu" onClick={()=>dialog.current?.close()}><X size={30}/></button><nav aria-label="Menu">{pages.map(([name,href])=><Link key={name} href={href}>{name}</Link>)}</nav>

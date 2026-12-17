@@ -81,7 +81,7 @@ export function About({ full = false }: { full?: boolean }) {
                   src={`/images/team/${portrait}.webp`}
                   width={1122}
                   height={1402}
-                  alt=""
+                  alt={name}
                   loading={full ? "eager" : "lazy"}
                   sizes={`(max-width: 699px) ${full ? "min(80vw, 360px)" : "28vw"}, (max-width: 1400px) 27vw, 380px`}
                 />

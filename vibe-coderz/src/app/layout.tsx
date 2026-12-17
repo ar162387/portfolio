@@ -3,6 +3,19 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { studio } from "@/data/studio";
 import { jsonLd, absolute, organizationId, areaServed } from "@/lib/seo";
+
+// The two co-founders, with the roles shown on /about.
+const founders = [
+  ["rana-ahmad", "Rana Ahmad", "Co-founder and CEO"],
+  ["shah-abdur-rehman", "Shah Abdur Rehman", "Co-founder and COO"],
+].map(([id, name, jobTitle]) => ({
+  "@type": "Person",
+  "@id": absolute(`/about#${id}`),
+  name,
+  jobTitle,
+  url: absolute("/about"),
+  worksFor: { "@id": organizationId() },
+}));
 export const metadata: Metadata = {
   metadataBase: new URL(studio.url),
   title: {
@@ -52,22 +65,20 @@ export default function RootLayout({
                   url: absolute("/"),
                   email: studio.email,
                   description:
-                    "Websites, business software, apps and AI.",
-                  logo: absolute("/logo.png"),
-                  sameAs: ["https://www.instagram.com/vibecoderzai/"],
+                    "Websites and shops, business software, apps and AI for businesses in the UK, the US and Pakistan.",
+                  logo: { "@type": "ImageObject", url: absolute("/logo.png") },
+                  sameAs: [
+                    "https://www.instagram.com/vibecoderzai/",
+                    "https://www.linkedin.com/company/vibecoderzzz/",
+                  ],
                   areaServed,
-                  address: [{
-                    "@type": "PostalAddress",
-                    addressLocality: "Central London",
-                    addressCountry: "GB",
-                  }, {"@type":"PostalAddress",addressLocality:"Wapda Town, Lahore",addressCountry:"PK"}],
-                  founder: {
-                    "@type": "Person",
-                    "@id": absolute("/about#founder"),
-                    name: "Shah Abdur Rehman",
-                    url: absolute("/about"),
-                  },
+                  address: [
+                    { "@type": "PostalAddress", addressLocality: "London", addressCountry: "GB" },
+                    { "@type": "PostalAddress", addressLocality: "Lahore", addressCountry: "PK" },
+                  ],
+                  founder: founders.map((f) => ({ "@id": f["@id"] })),
                 },
+                ...founders,
                 {
                   "@type": "WebSite",
                   "@id": absolute("/#website"),

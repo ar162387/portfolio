@@ -178,7 +178,8 @@ body:has(dialog:modal){overflow:hidden}
 [data-motion=off] .ticket-site *,[data-motion=off] .ticket-site *:before,[data-motion=off] .ticket-site *:after{animation:none!important;transition:none!important}
 @media(max-width:1199px){.tail>strong{font-size:10.6vw}}
 @media(max-width:899px){.tail{padding-bottom:0}.tail>strong{margin:25px 0;text-align:center;font-size:16vw}}
-@media(max-width:699px){.mast{padding:14px 16px}.mast div{gap:10px}.mast .press{font-size:15px;min-height:44px;padding:10px 13px;gap:6px}.mast div>a{display:none}.sheet{padding-inline:18px}.tail nav{gap:10px 16px}.settings{gap:12px 18px}}
+@media(max-width:699px){.mast{padding:14px 16px}.mast div{gap:10px}.mast .press{font-size:15px;min-height:44px;padding:10px 13px;gap:6px}.mast div>a{font-size:15px}.mast .menu-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.sheet{padding-inline:18px}.tail nav{gap:10px 16px}.settings{gap:12px 18px}}
+@media(max-width:359px){.mast div>a{display:none}}
 @media print{.cookie-banner,.mast,.tail,.skip-link{display:none}}
 .talk,.evidence>div{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5vw}
 .talk p{font-size:clamp(20px,2vw,32px);margin-block:24px;max-width:29ch}

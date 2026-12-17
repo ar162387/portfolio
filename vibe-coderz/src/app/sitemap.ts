@@ -6,7 +6,7 @@ import { absolute } from "@/lib/seo";
 
 // Date the pages' words last changed in a meaningful way. Update it when you
 // edit the copy, so lastmod stays truthful (not the build time).
-const lastModified = "2026-12-16";
+const lastModified = "2026-12-18";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
