@@ -1,0 +1,50 @@
+.logos { position:relative; isolation:isolate; overflow:hidden; background:var(--paper); --beam:#ffdf3c; --core:#fff0a0; --mix:lighten }
+:global([data-theme=dark]) .logos { --beam:#f2b900; --core:#6b5200; --mix:darken }
+.line { display:flex; width:max-content; animation:pass 64s linear infinite }
+.line:has(:focus-visible) { animation-play-state:paused }
+.line ul { display:flex; align-items:center; flex:none; list-style:none; margin:0; padding:0 }
+.line li { padding-right:clamp(44px,5.2vw,92px) }
+.line a { display:flex; gap:clamp(12px,1vw,18px); align-items:center; min-height:clamp(84px,8vw,128px); font-size:clamp(27px,2.9vw,46px); letter-spacing:-.05em; font-weight:740; white-space:nowrap; transition:transform .22s cubic-bezier(.3,1.6,.5,1) }
+.line a:hover { transform:rotate(-5deg) scale(1.06) }
+.mark, .word { display:block; flex:none; height:clamp(52px,5vw,80px); aspect-ratio:1.15; background:currentColor; mask-position:center; mask-repeat:no-repeat; mask-size:contain }
+.word { aspect-ratio:auto; width:clamp(168px,17vw,280px) }
+/* The blend only touches the logos: the paper behind them stays as it is. */
+.light { position:absolute; inset:0; pointer-events:none; mix-blend-mode:var(--mix);
+  --ray:transparent 0, color-mix(in srgb,var(--beam) 45%,transparent) 34%, var(--beam) 44%, var(--core) 50%, var(--beam) 56%, color-mix(in srgb,var(--beam) 45%,transparent) 67%, transparent 100%;
+  background:
+    linear-gradient(112deg,var(--ray)) 20% 0 / clamp(130px,13vw,220px) 100% no-repeat,
+    linear-gradient(112deg,var(--ray)) 76% 0 / clamp(90px,9vw,150px) 100% no-repeat;
+  animation:sway 9s ease-in-out infinite alternate }
+@keyframes pass { to { transform:translateX(-50%) } }
+@keyframes sway { from { transform:translateX(-2%) } to { transform:translateX(2%) } }
+@media (max-width:699px) { .line { animation-duration:44s } }
+@media (prefers-reduced-motion:reduce) {
+  .logos { overflow-x:auto }
+  .line, .light { animation:none }
+  .light, .copy { display:none !important }
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 32px 0;
+}
+.filters a {
+  padding: 12px 18px;
+  min-height: 46px;
+  border-radius: 44px;
+  border: 1px solid var(--line);
+  line-height: 1.2;
+  font-size: 17px;
+}
+.filters a[aria-current],
+.filters a:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (max-width: 840px) {
+  .filters a {
+    font-size: 15px;
+    padding: 12px;
+  }
+}

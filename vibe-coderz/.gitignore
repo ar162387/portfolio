@@ -48,8 +48,3 @@ voice-agent/voice_agent.db-*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# Local browser verification artifacts
-/.playwright-mcp/
-/.playwright-cli/
-/output/playwright/

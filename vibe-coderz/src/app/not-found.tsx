@@ -1,11 +1,15 @@
-import { Button, Label } from "@/components/studio/Shared";
+import Link from "next/link";
+
 export default function NotFound() {
   return (
-    <section className="shell not-found">
-      <Label>404 / OFF ORBIT</Label>
-      <h1>A little off course.</h1>
-      <p>This page doesn’t exist. Let’s get you back to something useful.</p>
-      <Button href="/">Back to the studio</Button>
+    <section className="sheet lost">
+      <h1 className="title">This page isn’t here.</h1>
+      <p>It may have moved. Try one of these.</p>
+      <div>
+        <Link className="press" href="/">Home</Link>
+        <Link className="press" href="/work">Our work</Link>
+        <Link className="press" href="/#contact">Contact us</Link>
+      </div>
     </section>
   );
 }

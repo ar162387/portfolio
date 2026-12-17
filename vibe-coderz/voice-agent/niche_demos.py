@@ -52,7 +52,7 @@ PROFILES = {
         'non-urgent plumbing assessment', 'plumbing leak enquiry']),
 }
 
-# Call-handling patterns informed by the primary UK sources in docs/niche-demo-evals.md.
+# Call-handling patterns for each trade.
 # These are enquiry questions, never borrowed business prices, policies or promises.
 NICHE_FLOWS = {
     'garage-doors': '''For a fault, ask whether the door is manual or electric and whether it is stuck open,

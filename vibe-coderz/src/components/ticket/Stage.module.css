@@ -1,0 +1,59 @@
+.stage{overflow:clip;transition:background-color .6s}
+.scene{position:relative;height:clamp(640px,calc(100svh - 166px),62vw);max-width:1980px;margin:auto;min-height:min(49vw,960px)}
+.words{position:absolute;top:50%;left:50%;width:52%;transform:translate(-50%,-74%);text-align:center;z-index:1;pointer-events:none}
+.words h1{font-size:min(8.8vw,174px);line-height:.89;letter-spacing:-.059em;font-weight:805}
+.words p{font-size:clamp(17px,1.45vw,26px);margin:1.7vw auto 0;font-weight:590;max-width:92%;letter-spacing:-.034em;text-wrap:balance}
+.pair :is(.left,.right){position:absolute;border:clamp(5px,.49vw,9px) solid #171611;box-shadow:0 20px 35px #46241036;background:white;transition:transform .3s;animation:settle .6s cubic-bezier(.2,.8,.2,1) backwards}
+.pair .left{--from:-90px}.pair .right{--from:90px}
+.left{width:17%;left:4.5%;top:53%;transform:translateY(-50%) rotate(-8deg);border-radius:2.7vw}
+.right{width:43%;left:74%;top:57%;transform:translateY(-50%) rotate(7deg);border-radius:1.45vw}
+.right.phone{width:17%;left:78%;border-radius:2.7vw}
+.left.wide{width:44%;left:-18%;border-radius:1.45vw}
+.still{display:block;overflow:hidden;line-height:0}
+.still img{width:100%;height:auto}
+.thread{position:absolute;width:56%;left:18%;height:18%;top:64%}
+.slip{position:absolute;left:50%;top:73%;transform:translate(-50%,-50%) rotate(-7deg);background:#fffef8;color:#171611;padding:1.2vw 1.45vw;text-align:center;box-shadow:0 8px 17px #46241038;transition:transform .5s cubic-bezier(.2,.8,.2,1);font-size:clamp(15px,1.2vw,22px);font-weight:610}
+.slip:before,.slip:after{content:"";display:block}
+.slip:before{position:absolute;inset:-3px 0;background:linear-gradient(135deg,transparent 4px,#fffef8 4px) top left/8px 8px repeat-x,linear-gradient(-45deg,transparent 4px,#fffef8 4px) bottom left/8px 8px repeat-x;z-index:-1}
+.slip:after{height:1.15vw;background:repeating-linear-gradient(90deg,#171611 0 2px,transparent 2px 4px,#171611 4px 5px,transparent 5px 9px)}
+.slip span,.caption,.caption a{display:flex;align-items:center;justify-content:center;gap:.35em}
+.slip strong{display:block;font-weight:820;font-size:clamp(26px,2.55vw,48px);letter-spacing:-.065em;margin-bottom:.36em}
+.arriving .slip{transform:translate(55%,-70%) rotate(6deg)}
+.caption{position:absolute;bottom:3.5%;width:100%;gap:18px;font-size:clamp(16px,1.3vw,24px);font-weight:640;text-align:center}
+.caption span{font-size:clamp(15px,1.15vw,20px);font-weight:470}
+.caption a{min-height:44px}
+.caption a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.selector{margin:auto;width:93%;min-height:108px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;border-top:2px solid;gap:clamp(12px,2.4vw,44px)}
+@media(min-width:1024px){.selector{padding-right:176px}}
+.selector button{min-height:56px;text-align:left;font-size:clamp(16px,1.48vw,27px);letter-spacing:-.04em;font-weight:650;opacity:.72;transition:opacity .2s}
+.selector button:hover,.selector button[aria-pressed=true]{opacity:1}
+.selector i{display:block;height:4px;margin-top:8px;border-radius:4px;background:color-mix(in srgb,currentColor 20%,transparent);overflow:hidden}
+.selector button[aria-pressed=true] i:empty{background:currentColor}
+.selector b{display:block;height:100%;background:currentColor;transform-origin:left;animation:fill 8s linear}
+.thread,.slip{animation:arrive .5s .18s ease-out backwards}
+/* Time for the page to choose a project before anything shows. */
+.pair[data-first]>*{animation-delay:.7s}
+:global(html[data-loading]) .pair>*{animation-play-state:paused!important}
+@keyframes settle{from{translate:var(--from) 0;opacity:0}}
+@keyframes arrive{from{opacity:0}}
+@keyframes fill{from{transform:scaleX(0)}}
+@media(hover:hover){.pair :is(.left,.right):hover{transform:translateY(-50%) rotate(0) scale(1.03)}.slip:hover{transform:translate(-50%,-50%) scale(1.1)}}
+@media(max-width:1023px){
+.scene{height:730px}.words{width:90%;top:102px;transform:translateX(-50%)}.words h1{font-size:84px}.words p{margin-top:14px}
+.left,.right{top:68%}.left{width:18%;left:12%}.right{left:68%;width:49%}
+.right.phone{width:18%;left:70%}
+.left.wide{left:-17%;width:49%}
+.slip{top:69%;padding:16px}.thread{top:60%}}
+@media(max-width:699px){
+.scene{height:clamp(530px,65svh,640px)}.words{top:80px;width:100%}
+.words h1{font-size:clamp(52px,14.5vw,78px)}.words p{max-width:290px;font-size:16px;line-height:1.35;margin-top:12px}
+.pair .left,.pair .right{border-width:4px;top:65%}.left{width:min(28%,128px);left:3%;border-radius:17px}
+.right{width:64%;left:68%;border-radius:12px}
+.right.phone{width:min(28%,128px);left:auto;right:3%;border-radius:16px}
+.left.wide{width:61%;left:-29%;border-radius:12px}
+.thread{left:25%;width:45%;top:61%;height:10%}
+.slip{padding:10px 6px;top:65%;font-size:15px;letter-spacing:-.055em}.slip strong{font-size:22px}.slip:after{height:10px}.slip svg{width:14px}.arriving .slip{transform:translate(-30%,-57%) rotate(6deg)}
+.caption{bottom:2%;padding-inline:10px;flex-direction:column;gap:2px;line-height:1.18}.caption span{font-size:15px}
+.selector{width:92%;grid-template-columns:1fr 1fr;gap:4px 18px;padding:10px 0 20px}.selector button{min-height:50px;font-size:17px}
+}
+@media(min-width:480px) and (max-width:699px){.scene{min-height:640px}}

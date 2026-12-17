@@ -1,123 +1,33 @@
-import { DeliveryBlueprint } from "@/components/studio/Experience";
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import { services } from "@/data/studio";
-import { PageIntro, Label, Button, CTA } from "@/components/studio/Shared";
-import {
-  pageMetadata,
-  jsonLd,
-  absolute,
-  organizationId,
-  areaServed,
-  breadcrumbLd,
-} from "@/lib/seo";
-import { CareSection } from "@/components/studio/VoiceSections";
-import { HeroDemo } from "@/components/studio/HeroDemo";
-import { industries } from "@/data/industries";
-import { CallToJob, MissedCalls } from "@/components/studio/HomeVisuals";
-// Only the two current services are valid routes, including direct URL visits.
-export const dynamicParams = false;
+import Link from "next/link"
+import {notFound} from "next/navigation"
+import {offers} from "@/data/offer"
+import {Work} from "@/components/ticket/Work"
+import {Trade} from "@/components/ticket/Trade"
+import {Diagram} from "@/components/ticket/Diagram"
+import {pageMetadata,absolute,areaServed,breadcrumbLd,jsonLd,organizationId} from "@/lib/seo"
 
-export function generateStaticParams() {
-  return services.map((s) => ({ slug: s.slug }));
+type Props={params:Promise<{slug:string}>}
+export function generateStaticParams(){return offers.map(({slug})=>({slug}))}
+async function current({params}:Props){const {slug}=await params;return offers.find(i=>i.slug===slug)??notFound()}
+export async function generateMetadata(props:Props){
+ const s=await current(props)
+ return pageMetadata(s.name,s.title+" "+s.line,"/services/"+s.slug)
 }
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const s = services.find((s) => s.slug === slug);
-  return s
-    ? pageMetadata(s.seoTitle, s.seoDescription, `/services/${slug}`)
-    : { title: "Service not found" };
-}
-export default async function ServicePage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const s = services.find((s) => s.slug === slug);
-  if (!s) notFound();
-  return (
-    <>
-      <nav aria-label="Breadcrumb" className="breadcrumbs shell">
-        <Link href="/">Home</Link>
-        <span>/</span>
-        <Link href="/services">Services</Link>
-        <span>/</span>
-        <span>{s.name}</span>
-      </nav>
-      <PageIntro
-        label={s.slug === "voice-agents" ? "AI VOICE RECEPTIONISTS / THE FRONT DESK" : "CUSTOM CRM & SOFTWARE / BEHIND THE DESK"}
-        title={s.slug === "voice-agents" ? "You’re needed elsewhere. Your callers still need you." : "The call is over. The admin doesn’t have to take all day."}
-        description={s.summary}
-      />
-      {s.slug === "voice-agents" ? <MissedCalls /> : <CallToJob heading={<>From enquiry to <em>paid invoice.</em></>} />}
-      <section className="detail-layout shell">
-        <div className="detail-body">
-          <h2>{s.slug === "voice-agents" ? "A receptionist built around your working day." : "From enquiry to booking and invoice."}</h2>
-          <p>{s.detail}</p>
-          <h2>{s.slug === "voice-agents" ? "What goes into a useful call." : "What your team needs to get the job done."}</h2>
-          <DeliveryBlueprint
-            items={s.deliverables}
-            group={s.group}
-            service={s.slug}
-          />
-          <Link href="/work" className="text-link">
-            Explore our project work ↗
-          </Link>
-        </div>
-        <aside className="detail-aside">
-          <Label>IS THIS FOR YOU?</Label>
-          <h3>A good fit for</h3>
-          <p>{s.fit}</p>
-          <Button href={s.slug === "voice-agents" ? "/contact" : "/contact?service=software"}>{s.slug === "voice-agents" ? "Request your demo" : "Discuss your workflow"}</Button>
-        </aside>
-      </section>
-      {s.slug === "voice-agents" && <><section className="service-demo shell"><HeroDemo /></section><section className="shell page-content"><Label>BY BUSINESS</Label><div className="industry-links">{industries.map((x) => <Link key={x.slug} href={`/ai-receptionist/${x.slug}`}>AI receptionist for {x.name.toLowerCase()}</Link>)}</div></section><CareSection /></>}
-      <section className="shell page-content">
-        <Label>{s.slug === "voice-agents" ? "SOFTWARE FOR THE NEXT STEP" : "HELP WITH THE FIRST ENQUIRY"}</Label>
-        <div className="service-links">
-          {services
-            .filter((x) => x.slug !== s.slug)
-            .map((x) => (
-              <Link key={x.slug} href={`/services/${x.slug}`}>
-                {x.name}
-                <span>↗</span>
-              </Link>
-            ))}
-        </div>
-      </section>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLd({
-            "@graph": [
-              {
-                "@type": "Service",
-                "@id": absolute(`/services/${s.slug}#service`),
-                name: s.name,
-                serviceType:
-                  s.slug === "voice-agents"
-                    ? "AI voice receptionist"
-                    : "Custom software development",
-                description: s.seoDescription,
-                url: absolute(`/services/${s.slug}`),
-                provider: { "@id": organizationId() },
-                areaServed,
-              },
-              breadcrumbLd([
-                { name: "Home", path: "/" },
-                { name: "Services", path: "/services" },
-                { name: s.name, path: `/services/${s.slug}` },
-              ]),
-            ],
-          }),
-        }}
-      />
-      <CTA software={s.slug === "custom-software"} />
-    </>
-  );
+export default async function Service(props:Props){
+ const s=await current(props),path="/services/"+s.slug
+ const ai=s.slug==="voice-agents"
+ return <>
+ <div className="lead" style={{background:"var(--"+s.color+")"}}><div className="sheet"><Link href="/services">{s.name}</Link><h1 className="title">{s.title}</h1><p>{ai?"It takes the details and leaves you a note.":s.line}</p></div></div>
+ {ai&&<Trade/>}
+ <div className="sheet"><Diagram kind={s.diagram}/></div>
+ <section className="sheet guide"><h2 className="title">What you can have</h2>
+ <ul>{s.points.map(p=><li key={p}>{p}</li>)}</ul>
+ {s.slug==="apps"&&<p>We build the software. Your equipment maker supplies the device and its data.</p>}
+ {ai&&<p>Tell us what your team copies, checks or sends every day. We can plan how to automate those steps, including a shared inbox for Instagram, Facebook and WhatsApp. We agree the connections with you first.</p>}
+ <Link className="press" href={'/?need='+encodeURIComponent(s.need)+'#contact'}>Talk to us</Link>
+ {ai&&<Link className="press" href="/?need=Connect+or+automate+something#contact">I want to automate something</Link>}
+ </section>
+ <section className="sheet"><h2 className="title">See it working</h2><Work lead={s.works.length%2===1||s.works.length===2} ids={s.works}/></section>
+ <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd({"@graph":[breadcrumbLd([{name:"Home",path:"/"},{name:"Services",path:"/services"},{name:s.name,path}]),{"@type":"Service",name:s.name,description:s.title,url:absolute(path),provider:{"@id":organizationId()},areaServed}]})}}/>
+ </>
 }

@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, Mic, MicOff, PhoneOff, Send, Volume2, VolumeX, X } from "lucide-react";
+import Link from "next/link";
+import { Mic, MicOff, Phone, PhoneOff, Send, Volume2, VolumeX, X } from "lucide-react";
 import type { PipecatClient } from "@pipecat-ai/client-js";
 import styles from "./voice-assistant.module.css";
+import { VoiceBars } from "./VoiceBars";
 import { useCallRingback } from "@/lib/use-call-ringback";
 import { boundedCleanup, VoiceSessionWatchdog, waitUntilOnline } from "@/lib/voice-session-watchdog";
 import type { NicheKey } from "@/lib/niche-demos";
 
 type Status = "idle" | "connecting" | "listening" | "processing" | "responding" | "recovering" | "speaking" | "ended" | "error";
 type Mode = "talk" | "hold";
+type Problem = "offline" | "microphone" | "busy" | "resting" | "lost";
 type Message = { id: number; role: "user" | "assistant"; text: string; spoken: number; time: string; interrupted?: boolean };
 const labels: Record<Status, string> = {
   idle: "A conversation starts here", connecting: "Connecting…", listening: "Listening to you",
@@ -22,6 +25,27 @@ const VOICE_SESSION_MS = 14 * 60_000;
 const farewellText = (reason: "inactivity_timeout" | "session_limit") => reason === "session_limit"
   ? "This call has reached its 14-minute limit. Start a new conversation to continue."
   : "I haven't heard anything for a minute, so I'll end this call. You can start another conversation anytime.";
+
+const whatsApp = <a href="https://wa.me/447459137977">message us on WhatsApp</a>;
+// The small card by the floating button. It only shows when a call could not start or was cut off.
+function callNotice({ status, problem, reached, back, endedBy }: { status: Status; problem: Problem; reached: boolean; back: boolean; endedBy: string }) {
+  if (status === "recovering" || status === "connecting") {
+    if (problem === "offline" && status === "recovering") return { title: "You’re offline", text: "Check your internet connection. The call comes back by itself.", button: "End call" };
+    return reached ? { title: "The call dropped", text: "Getting you back. One moment.", button: "End call" } : null;
+  }
+  if (status === "error") {
+    if (problem === "microphone") return { title: "We can’t hear you", text: "Allow the microphone in your browser, then try again." };
+    if (problem === "busy") return { title: "Our AI is busy", text: "Wait a moment, then try again." };
+    const title = reached ? "The call dropped" : "Couldn’t connect";
+    if (problem === "offline") return { title, text: "Check your internet connection, then try again." };
+    if (problem === "resting") return { title, text: <>Our AI is resting. Please {whatsApp} and a person will answer.</> };
+    return { title, text: <>Try again. Or {whatsApp} instead.</> };
+  }
+  if (status === "ended" && endedBy === "inactivity_timeout") return { title: "Call ended", text: "We didn’t hear you for a minute." };
+  if (status === "ended" && endedBy === "session_limit") return { title: "Call ended", text: "Calls last up to 14 minutes. You can start another." };
+  if (status === "listening" && back) return { title: "You’re back", text: "Please say that again." };
+  return null;
+}
 
 // Display only the captured call details; keep the original email payload intact.
 function appointmentFields(text: string) {
@@ -78,12 +102,14 @@ async function collectConnectionStats(transport: StatsTransport) {
   };
 }
 
-export function VoiceAssistant({ niche, inline = false, compact = false }: { niche?: NicheKey; inline?: boolean; compact?: boolean } = {}) {
-  const dialog = useRef<HTMLDialogElement>(null);
+// A page can hold several assistants. Starting one call ends any other.
+let endOtherCall: { uid: string; end: () => void } | null = null;
+
+export function VoiceAssistant({ niche, inline = false, compact = false, title, prompt }: { niche?: NicheKey; inline?: boolean; compact?: boolean; title?: string; prompt?: string } = {}) {
   const uid = useId();
   useEffect(() => {
     if (inline) return;
-    const open = () => { if (!dialog.current?.open) dialog.current?.showModal(); };
+    const open = () => askToStart();
     window.addEventListener("studio:open-assistant", open);
     return () => window.removeEventListener("studio:open-assistant", open);
   }, [inline]);
@@ -149,6 +175,14 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
   const completedDemo = useRef<{ conversationId: string; sessionToken: string } | null>(null);
   const appointmentDialog = useRef<HTMLDialogElement>(null);
   const [appointmentOpen, setAppointmentOpen] = useState(false);
+  // The floating button: a short question first, then the call.
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<Problem>("lost");
+  const [reached, setReached] = useState(false);
+  const [back, setBack] = useState(false);
+  const [endedBy, setEndedBy] = useState("");
+  const [voice, setVoice] = useState<MediaStream | null>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const popup = appointmentDialog.current;
     if (!popup) return;
@@ -167,13 +201,13 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
         body: JSON.stringify({ ...credentials, ...(send ? { consent: { email, own_address_confirmed: emailConsent } } : {}) }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Sample email unavailable.");
+      if (!response.ok) throw new Error(payload.error || "Email unavailable.");
       completedDemo.current = credentials;
       setSampleEmail(payload);
       setAppointmentOpen(true);
-      if (send) setEmailMessage("Resend accepted your sample email. Delivery may take a moment.");
+      if (send) setEmailMessage("Sent. It may take a moment to arrive.");
     } catch (cause) {
-      setEmailMessage(cause instanceof Error ? cause.message : "Sample email unavailable.");
+      setEmailMessage(cause instanceof Error ? cause.message : "Email unavailable.");
     } finally { setEmailBusy(false); }
   }
   const { startRingback, stopRingback } = useCallRingback();
@@ -222,6 +256,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     const farewellAudio = audio.current;
     if (!farewellAudio) { await end(reason); return; }
     farewellAudio.srcObject = null;
+    setVoice(null);
     farewellAudio.src = "/audio/session-farewell.wav";
     farewellAudio.currentTime = 0;
     const finish = () => {
@@ -280,6 +315,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     wantedMic.current = false;
     const current = client.current;
     client.current = null;
+    setVoice(null);
     const dispose = cleanup.current;
     cleanup.current = null;
     current?.tracks().local.audio?.stop();
@@ -297,6 +333,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
   async function end(reason = "client_ended") {
     stopRingback();
     persistAssistantTurn(true);
+    setEndedBy(reason);
     setStatus("ended"); setInterim(""); setSpeechPending(null); setHolding(false); setMuted(false); setNeedsPlayback(false);
     if (conversationId.current && sessionToken.current) {
       void fetch("/api/voice/session/end", {
@@ -373,7 +410,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ channel, niche }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]), cache: "no-store",
     }); } finally { pendingRequests.current.delete(controller); }
-    if (!response.ok) throw new Error(niche ? "This sample demo is currently switched off or unavailable. Please contact the studio." : "Session unavailable");
+    if (!response.ok) throw new Error(niche ? "The receptionist is currently switched off or unavailable. Please contact the studio." : "Session unavailable");
     const payload = await response.json() as {
       conversationId: string; sessionToken: string; iceServers?: RTCIceServer[];
     };
@@ -489,6 +526,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
         await failVoice("The connection could not recover. Your conversation is saved here. Use Reconnect to try again.");
         return;
       }
+      setProblem(navigator.onLine ? "lost" : "offline");
       setStatus("recovering"); setError(message); setSpeechPending(null); setInterim("");
       persistAssistantTurn(true);
       setSending(false);
@@ -506,7 +544,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
       await start(modeRef.current, undefined, nextAttempt);
     } catch {
       if (generation.current === recoveryGeneration && !client.current && conversationId.current) {
-        await failVoice("The network is still unavailable. Your conversation is kept here. Reconnect when you are online.");
+        await failVoice("The network is still unavailable. Your conversation is kept here. Reconnect when you are online.", "offline");
       }
     } finally {
       voiceRecoveryInProgress.current = false;
@@ -516,6 +554,8 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
   async function start(startMode: Mode = modeRef.current, firstText?: string, recoveryAttempt = 0) {
     if (client.current || startInProgress.current) return;
     startInProgress.current = true;
+    if (endOtherCall && endOtherCall.uid !== uid) endOtherCall.end();
+    endOtherCall = { uid, end: () => { void end("client_ended"); } };
     if (recoveryAttempt === 0) voiceRecoveryAttempt.current = 0;
     const attempt = ++generation.current;
     const isCurrent = () => generation.current === attempt && !autoClosing.current;
@@ -524,8 +564,9 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     else if (!continuing && recoveryAttempt === 0 && sound) startRingback();
     modeRef.current = startMode; setMode(startMode);
     wantedMic.current = continuing && recoveryMic.current !== null ? recoveryMic.current : startMode === "talk";
-    setStatus("connecting"); setError("");
+    setStatus("connecting"); setError(""); setBack(false); setEndedBy("");
     if (!continuing) {
+      setReached(false);
       setMessages([]);
       setSampleEmail(null); setAppointmentOpen(false); setEmailMessage(""); setEmailConsent(false); setEmail(""); completedDemo.current = null;
     }
@@ -566,12 +607,12 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
           onBotReady: () => {
             if (!isCurrent()) return;
             stopRingback();
-            connected = true; clearTimeout(timeout); clearResponseTimers(); setStatus("listening");
+            connected = true; setReached(true); clearTimeout(timeout); clearResponseTimers(); setStatus("listening");
             startInProgress.current = false;
             if (openingPending.current) responseWatchdog.current?.wait("reply");
             else {
               armIdleTimer();
-              if (recoveryAttempt) setError("Reconnected. Please repeat your last message if its reply was interrupted.");
+              if (recoveryAttempt) { setBack(true); setError("Reconnected. Please repeat your last message if its reply was interrupted."); }
             }
             void reportConnection(recoveryAttempt ? "recovered" : "connected", statsTransport);
             mic(wantedMic.current);
@@ -579,6 +620,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
           onBotStartedSpeaking: () => {
             if (!isCurrent()) return;
             stopRingback();
+            setBack(false);
             clearResponseTimers();
             assistantSpeaking.current = true;
             assistantPlaybackFinished.current = false;
@@ -700,7 +742,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
               return;
             }
             if (message.type === "demo-disabled" && niche) {
-              void end("demo_disabled").then(() => setError("The studio has switched this sample demo off."));
+              void end("demo_disabled").then(() => setError("The receptionist has been switched off."));
               return;
             }
             if (message.type === "voice-opening") {
@@ -710,13 +752,13 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
             }
             if (message.type === "voice-service-unusable") {
               if (["authentication", "authorization", "invalid_request"].includes(message.category)) {
-                void failVoice("The voice provider rejected this session. Please try again later or contact the studio.");
+                void failVoice("The voice provider rejected this session. Please try again later or contact the studio.", "resting");
               } else void recoverVoice("The voice provider stopped responding. Reconnecting…");
             }
           },
           onDeviceError: () => {
             if (!isCurrent()) return;
-            void failVoice("Microphone access is unavailable. Allow microphone access and try the voice call again.");
+            void failVoice("Microphone access is unavailable. Allow microphone access and try the voice call again.", "microphone");
           },
           onAvailableMicsUpdated: (devices) => { if (isCurrent()) setMics(devices); },
           onMicUpdated: (device) => {
@@ -730,8 +772,10 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
             if (participant?.local) { if (track.kind === "audio") track.enabled = wantedMic.current; return; }
             // SmallWebRTC omits participant metadata for remote tracks.
             if (track.kind === "audio" && audio.current) {
-              audio.current.srcObject = new MediaStream([track]);
-              void audio.current.play().catch(() => { if (isCurrent()) setNeedsPlayback(true); });
+              const stream = new MediaStream([track]);
+              audio.current.srcObject = stream;
+              setVoice(stream);
+              void audio.current.play().catch((cause) => { if (isCurrent() && cause instanceof Error && cause.name === "NotAllowedError") setNeedsPlayback(true); });
             }
           },
           onTrackStopped: (track, participant) => {
@@ -808,14 +852,14 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
       clearTimeout(timeout);
       const httpStatus = cause && typeof cause === "object" && "status" in cause ? Number(cause.status) : 0;
       if (httpStatus >= 400 && httpStatus < 500) {
-        await failVoice(httpStatus === 429 ? "The assistant is busy. Wait a moment, then use Reconnect." : "The call could not be started. Please end this session and try again.");
+        await failVoice(httpStatus === 429 ? "The assistant is busy. Wait a moment, then use Reconnect." : "The call could not be started. Please end this session and try again.", httpStatus === 429 ? "busy" : "resting");
       } else if (!(cause instanceof Error && cause.name === "NotAllowedError") && recoveryAttempt === 0) {
         await recoverVoice("The first voice path failed. Trying the backup voice path…");
       } else {
         await failVoice(cause instanceof Error && cause.name === "NotAllowedError"
           ? "Microphone access was declined. Allow it in your browser and try the voice call again."
-          : niche ? "This sample demo is switched off or could not connect. Please try again later or contact the studio."
-          : "The voice connection is unavailable right now. Use Reconnect to try again shortly.");
+          : niche ? "The receptionist is switched off or could not connect. Please try again later or contact the studio."
+          : "The voice connection is unavailable right now. Use Reconnect to try again shortly.", cause instanceof Error && cause.name === "NotAllowedError" ? "microphone" : "resting");
       }
     } finally {
       if (isCurrent()) startInProgress.current = false;
@@ -830,7 +874,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     setSending(true); setError("");
     try {
       if (client.current) { await sendText(text); if (generation.current === attempt) setDraft(""); }
-      else await start(modeRef.current, text);
+      else await start("hold", text);
     } catch {
       if (generation.current !== attempt) return;
       clearResponseTimers();
@@ -851,7 +895,24 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     setHolding(down); mic(down);
   }
 
-  function close() { void end("client_ended"); dialog.current?.close(); }
+  // Hangs up, or clears the card after a call that went wrong.
+  function close() {
+    void end("client_ended");
+    setStatus("idle"); setError(""); setMessages([]); setBack(false); setEndedBy("");
+    launcher.current?.focus();
+  }
+  function askToStart() {
+    if (!client.current && !startInProgress.current && !voiceRecoveryInProgress.current) setAsking(true);
+  }
+  function accept() {
+    setAsking(false);
+    launcher.current?.focus();
+    // After a call that went wrong, this is a new one. The AI greets again.
+    if (conversationId.current) void end("client_ended");
+    if (navigator.onLine) void start("talk");
+    else { setReached(false); void failVoice("You are offline.", "offline"); }
+  }
+  function decline() { setAsking(false); launcher.current?.focus(); }
   async function reconnect() {
     if (startInProgress.current || voiceRecoveryInProgress.current) return;
     if (client.current) recoveryMic.current = wantedMic.current;
@@ -860,8 +921,9 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     await release(true);
     if (generation.current === nextGeneration) await start(modeRef.current);
   }
-  async function failVoice(message: string) {
+  async function failVoice(message: string, reason: Problem = "lost") {
     stopRingback();
+    setProblem(navigator.onLine ? reason : "offline");
     if (client.current) recoveryMic.current = wantedMic.current;
     persistAssistantTurn(true);
     setSending(false); setStatus("error"); setError(message);
@@ -874,44 +936,67 @@ export function VoiceAssistant({ niche, inline = false, compact = false }: { nic
     ? mode === "hold" && !holding ? "Hold the button to speak or type below" : muted ? "Microphone muted — you can still type" : labels[status]
     : labels[status];
 
+  const inCall = active || status === "connecting";
+  const notice = inline ? null : needsPlayback && inCall
+    ? { title: "Your browser muted the call", text: "Turn the sound on to hear our AI.", button: "Turn sound on" }
+    : callNotice({ status, problem, reached, back, endedBy });
+
   return (
     <>
-      {!inline && <button className={`${styles.launcher} voice-launcher`} onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
-        <span className={styles.launcherVisual} aria-hidden="true"><span className={styles.launcherWave}>{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.17}s` }} />)}</span></span>
-        <span className={styles.launcherCopy}><span className={styles.launcherLive}><i /> AI assistant · live</span>Talk to our AI now<small>Ask about prices, demos or a booking</small></span><ArrowUpRight size={18} aria-hidden="true" />
-      </button>}
-      <dialog ref={dialog} open={inline || undefined} className={`${styles.dialog} ${inline ? styles.inlineDialog : ""} ${compact ? styles.compactDialog : ""}`} aria-labelledby={`${uid}-title`} onCancel={(event) => { event.preventDefault(); close(); }}>
-        <header className={styles.header}><h2 id={`${uid}-title`}>{niche ? "Sample receptionist" : "AI assistant"}</h2><div className={styles.headerActions}>{active && <button className={styles.sound} aria-label={sound ? "Mute representative audio" : "Enable representative audio"} aria-pressed={!sound} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}{!inline && <button onClick={close} className={styles.iconButton} aria-label="Close and end conversation"><X size={20} /></button>}</div></header>
+      {inline && <dialog open className={`${styles.dialog} ${styles.inlineDialog} ${compact ? styles.compactDialog : ""}`} aria-labelledby={`${uid}-title`}>
+        <header className={styles.header}><h2 id={`${uid}-title`}>{title ?? (niche ? "AI receptionist" : "AI assistant")}</h2><div className={styles.headerActions}>{active && <button className={styles.sound} aria-label={sound ? "Mute representative audio" : "Enable representative audio"} aria-pressed={!sound} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}</div></header>
         <div className={styles.callVisual} data-state={status}>
           <div className={styles.waveform} aria-hidden="true">{Array.from({ length: 27 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s`, height: `${12 + (1 - Math.abs(i - 13) / 13) * 34}px` }} />)}</div>
-          <p role="status">{status === "idle" ? niche ? "Play the customer. Start a sample call below." : "Ask anything. It’s an AI, so speak naturally." : statusLabel}</p>
+          <p role="status">{status === "idle" ? prompt ?? (niche ? "You are the customer. Type, or press Start talking." : "Ask a question, or press Start talking.") : statusLabel}</p>
         </div>
-        <div className={styles.modes} role="group" aria-label="Conversation input">
+        {(active || status === "connecting") && <div className={styles.modes} role="group" aria-label="Conversation input">
           <button aria-pressed={mode === "talk"} disabled={autoClosing.current || status === "connecting" || status === "recovering"} onClick={() => switchMode("talk")}><Mic size={15} /> Open mic</button>
           <button aria-pressed={mode === "hold"} disabled={autoClosing.current || status === "connecting" || status === "recovering"} onClick={() => switchMode("hold")}><MicOff size={15} /> Push to talk</button>
-        </div>
-        {(active || messages.length > 0 || interim) && <div className={styles.transcript} ref={transcript} role="log" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">
-          {!messages.length && !interim ? <div className={styles.empty}><p>You’re connected. Say hello or type below.</p></div> : messages.map((message) => <div className={styles.message} data-role={message.role} key={message.id}><span>{message.role === "user" ? "YOU" : niche ? "SAMPLE RECEPTIONIST" : "AI ASSISTANT"}<time>{message.time}</time></span><p dir="auto">{message.role === "assistant" ? <><span className={styles.spoken}>{message.text.slice(0, message.spoken)}</span><span className={styles.pending}>{message.text.slice(message.spoken)}</span></> : message.text}</p>{message.interrupted && <small>Reply interrupted by the connection.</small>}</div>)}
-          {(interim || speechPending) && <div className={styles.message} data-role="user"><span>YOU · {speechPending === "transcribing" ? "TRANSCRIBING" : "SPEAKING"}</span><p>{interim || (speechPending === "transcribing" ? "Transcribing…" : "Listening…")}</p></div>}
         </div>}
-        {error && <p className={styles.error} role="alert">{error}</p>}
+        {(active || messages.length > 0 || interim) && <div className={styles.transcript} ref={transcript} role="log" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">
+          {!messages.length && !interim ? <div className={styles.empty}><p>You’re connected. Say hello or type below.</p></div> : messages.map((message) => <div className={styles.message} data-role={message.role} key={message.id}><span>{message.role === "user" ? "You" : niche ? "Receptionist" : "AI assistant"}<time>{message.time}</time></span><p dir="auto">{message.role === "assistant" ? <><span className={styles.spoken}>{message.text.slice(0, message.spoken)}</span><span className={styles.pending}>{message.text.slice(message.spoken)}</span></> : message.text}</p>{message.interrupted && <small>Reply interrupted by the connection.</small>}</div>)}
+          {(interim || speechPending) && <div className={styles.message} data-role="user"><span>You · {speechPending === "transcribing" ? "writing it down" : "speaking"}</span><p>{interim || (speechPending === "transcribing" ? "Transcribing…" : "Listening…")}</p></div>}
+        </div>}
+        {error && <p className={styles.error} role="alert">{status === "error" && /unavailable|switched off/.test(error) ? <>Our AI is resting. <a href="https://wa.me/447459137977">Message us on WhatsApp</a> and a person will answer.</> : error}</p>}
         {niche && sampleEmail && <div className={styles.appointmentShortcut}><button onClick={() => setAppointmentOpen(true)}>View appointment</button></div>}
         {niche && emailMessage && !appointmentOpen && <p className={styles.error} role="status">{emailMessage}</p>}
         {needsPlayback && <button className={styles.playback} onClick={() => { void audio.current?.play().then(() => setNeedsPlayback(false)).catch(() => {}); }}><Volume2 size={16} /> Tap to hear the assistant</button>}
-        {active && status !== "recovering" && <form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor={`${uid}-message`}>Your message</label><input id={`${uid}-message`} disabled={autoClosing.current} value={draft} maxLength={2000} onChange={(event) => setDraft(event.target.value)} placeholder="Type a message…" autoComplete="off" /><button aria-label="Send message" disabled={autoClosing.current || !draft.trim() || sending} type="submit"><Send size={18} /></button></form>}
+        {(status === "idle" || (active && status !== "recovering")) && <form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor={`${uid}-message`}>Your message</label><input id={`${uid}-message`} disabled={autoClosing.current} value={draft} maxLength={2000} onChange={(event) => setDraft(event.target.value)} placeholder={active ? "Type a message…" : niche ? "Type as the customer…" : "Type your question…"} autoComplete="off" /><button aria-label="Send message" disabled={autoClosing.current || !draft.trim() || sending} type="submit"><Send size={18} /></button></form>}
         {active && <details className={styles.devices}><summary>Microphone settings</summary><div><label htmlFor={`${uid}-mic`}>Microphone</label><select id={`${uid}-mic`} disabled={autoClosing.current || status === "recovering"} value={selectedMic} onChange={(event) => { setSelectedMic(event.target.value); client.current?.updateMic(event.target.value); }}><option value="">System default</option>{mics.filter((device) => device.deviceId).map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || "Microphone"}</option>)}</select></div></details>}
         <div className={styles.controls}>
-          {active ? <>{mode === "talk" && <button className={styles.mute} disabled={autoClosing.current || status === "recovering"} aria-pressed={muted} onClick={() => mic(muted)}>{muted ? <MicOff size={18} /> : <Mic size={18} />}{muted ? "Unmute mic" : "Mute mic"}</button>}{mode === "hold" && <button className={styles.hold} disabled={autoClosing.current || status === "recovering"} aria-pressed={holding} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(true); }} onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onLostPointerCapture={() => hold(false)} onBlur={() => hold(false)} onKeyDown={(event) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); hold(true); } }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); hold(false); } }}><Mic size={18} />{holding ? "Listening…" : "Hold to talk"}</button>}<button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} /> End</button></> : status === "connecting" ? <button className={styles.start} onClick={() => void end("connection_cancelled")}>Cancel connection</button> : <><button className={styles.start} onClick={() => void (conversationId.current ? reconnect() : start())}><Mic size={18} />{conversationId.current ? "Reconnect" : "Start talking"}<ArrowUpRight size={18} /></button>{conversationId.current && <button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} />End</button>}</>}
+          {active ? <>{mode === "talk" && <button className={styles.mute} disabled={autoClosing.current || status === "recovering"} aria-pressed={muted} onClick={() => mic(muted)}>{muted ? <MicOff size={18} /> : <Mic size={18} />}{muted ? "Unmute mic" : "Mute mic"}</button>}{mode === "hold" && <button className={styles.hold} disabled={autoClosing.current || status === "recovering"} aria-pressed={holding} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(true); }} onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onLostPointerCapture={() => hold(false)} onBlur={() => hold(false)} onKeyDown={(event) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); hold(true); } }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); hold(false); } }}><Mic size={18} />{holding ? "Listening…" : "Hold to talk"}</button>}<button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} /> End</button></> : status === "connecting" ? <button className={styles.start} onClick={() => void end("connection_cancelled")}>Cancel connection</button> : <><button className={styles.start} onClick={() => void (conversationId.current ? reconnect() : start())}><Mic size={18} />{conversationId.current ? "Reconnect" : "Start talking"}</button>{conversationId.current && <button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} />End</button>}</>}
         </div>
-        <audio ref={audio} autoPlay playsInline muted={!sound} />
-      </dialog>
+      </dialog>}
+      <audio ref={audio} autoPlay playsInline muted={!sound} />
+      {!inline && <div className={styles.floating} data-state={inCall ? "call" : asking || notice ? "open" : "ready"}>
+        <p className={styles.srOnly} role="status">{status === "connecting" ? "Calling our AI" : active && status !== "recovering" ? "You are on a call with our AI" : ""}</p>
+        {asking && <div className={styles.ask} role="dialog" aria-label="Talk to our AI" onKeyDown={(event) => { if (event.key === "Escape") decline(); }}>
+          <p>You’ll be talking to an AI, not a person. We save the text of the call. <Link href="/privacy" onClick={() => setAsking(false)}>Privacy</Link></p>
+          <div><button type="button" onClick={decline}>Cancel</button><button type="button" autoFocus onClick={accept}>Accept</button></div>
+        </div>}
+        {notice && !asking && <div className={`${styles.ask} ${styles.notice}`} role="alert">
+          <h2>{notice.title}</h2>
+          <p>{notice.text}</p>
+          <div><button type="button" onClick={() => {
+            if (needsPlayback && inCall) void audio.current?.play().then(() => setNeedsPlayback(false)).catch(() => {});
+            else if (status === "listening") setBack(false);
+            else close();
+          }}>{notice.button ?? "Close"}</button></div>
+        </div>}
+        <button ref={launcher} type="button" className={styles.launcher} aria-expanded={asking}
+          aria-label={inCall ? "End the call with our AI" : "Ask our AI"}
+          onClick={() => { if (inCall) close(); else if (asking) decline(); else { if (status !== "idle") close(); askToStart(); } }}>
+          <span className={styles.launcherIcon} aria-hidden><VoiceBars stream={voice} state={status === "speaking" ? "speaking" : status === "connecting" || status === "recovering" ? "connecting" : active ? "listening" : "rest"} /></span>
+          <span className={styles.launcherPhone} aria-hidden>{inCall ? <PhoneOff /> : <Phone fill="currentColor" strokeWidth={0} />}</span>
+        </button>
+      </div>}
       {niche && <dialog ref={appointmentDialog} className={styles.appointmentDialog} aria-labelledby="appointment-title" onCancel={() => setAppointmentOpen(false)} onClose={() => setAppointmentOpen(false)}>
         <header className={styles.appointmentHeader}><h2 id="appointment-title">Appointment details</h2><button className={styles.iconButton} aria-label="Close appointment details" onClick={() => setAppointmentOpen(false)}><X size={20} /></button></header>
         {sampleEmail && <div className={styles.appointmentBody}>
           <dl className={styles.appointmentFields}>{appointmentFields(sampleEmail.text).map(({ label, value }) => <div key={label}><dt>{label}</dt><dd dir="auto">{value}</dd></div>)}</dl>
           {sampleEmail.delivery === "not_sent" && sampleEmail.sending_available && <form className={styles.emailPreview} onSubmit={(event) => { event.preventDefault(); void loadSampleEmail(true); }}>
             <label>Your email<input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label><input type="checkbox" required checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} /> Send one sample email to my own address.</label>
+            <label><input type="checkbox" required checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} /> Send this to my own address.</label>
             <button disabled={emailBusy || !emailConsent || !email.trim()} type="submit">{emailBusy ? "Preparing…" : "Send to my inbox"}</button>
           </form>}
           {emailMessage && <p role="status">{emailMessage}</p>}

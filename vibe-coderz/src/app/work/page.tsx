@@ -1,23 +1,59 @@
-import { WorkGrid } from "@/components/studio/Interactive";
-import { PageIntro, CTA } from "@/components/studio/Shared";
-import { pageMetadata } from "@/lib/seo";
+import Link from "next/link";
+import { projects } from "@/data/portfolio";
+import { offers } from "@/data/offer";
+import { Work } from "@/components/ticket/Work";
+import css from "@/components/ticket/Portfolio.module.css";
+import { pageMetadata, jsonLd, breadcrumbLd } from "@/lib/seo";
+
 export const metadata = pageMetadata(
-  "Selected Work: CRM, Mobile & Business Software",
-  "Five delivered projects: a sales CRM, a building management system, a restaurant delivery platform, and two mobile apps. Browse the builds.",
+  "Our work",
+  "See websites, shops, apps, business software and AI working. Watch both sides of an order or try the AI receptionist.",
   "/work",
 );
-export default function WorkPage() {
+
+export default async function WorkPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ service?: string }>;
+}) {
+  const { service } = await searchParams;
+  const offer = offers.find((o) => o.slug === service);
   return (
-    <>
-      <PageIntro
-        label="THE STUDIO / SELECTED WORK"
-        title="Built to do something useful."
-        description="Sales operations, local commerce, creative tools, and everyday management. A selection of the products we’ve worked on."
+    <section className="sheet">
+      <h1 className="title">Our work</h1>
+      <nav className={css.filters} aria-label="Filter work by service">
+        <Link href="/work" aria-current={!offer ? "page" : undefined}>
+          All
+        </Link>
+        {offers.map((o) => (
+          <Link
+            key={o.slug}
+            href={`/work?service=${o.slug}`}
+            aria-current={offer === o ? "page" : undefined}
+          >
+            {o.name}
+          </Link>
+        ))}
+      </nav>
+      {offer ? (
+        <Work eager lead={offer.works.length % 2 === 1} ids={offer.works} />
+      ) : (
+        <>
+          <Work eager lead ids={projects.filter((p) => p.level === "featured").map((p) => p.id)} />
+          <Work small ids={projects.filter((p) => p.level !== "featured").map((p) => p.id)} />
+        </>
+      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(
+            breadcrumbLd([
+              { name: "Home", path: "/" },
+              { name: "Our work", path: "/work" },
+            ]),
+          ),
+        }}
       />
-      <section className="shell page-content">
-        <WorkGrid />
-      </section>
-      <CTA />
-    </>
+    </section>
   );
 }

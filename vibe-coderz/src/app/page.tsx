@@ -1,41 +1,46 @@
-import { DiscoveryCallAutoOpen, DiscoveryCallLink } from "@/components/studio/DiscoveryCallLink";
-import { ArrowUpRight } from "lucide-react";
-import { CallToJob, KeywordStrip, MissedCalls } from "@/components/studio/HomeVisuals";
-import { HeroDemo } from "@/components/studio/HeroDemo";
-import { FounderNote } from "@/components/studio/VoiceSections";
-import { Label, Process, CTA } from "@/components/studio/Shared";
+import Link from "next/link"
+import {DiscoveryCallAutoOpen} from "@/components/studio/DiscoveryCallLink"
+import {Agents} from "@/components/ticket/Agents"
+import {Stage} from "@/components/ticket/Stage"
+import {Logos} from "@/components/ticket/Portfolio"
+import {Swipe} from "@/components/ticket/Swipe"
+import {Work} from "@/components/ticket/Work"
+import {ProjectLink} from "@/components/ticket/ProjectLink"
+import {Figures} from "@/components/ticket/Count"
+import {Film} from "@/components/ticket/Film"
+import {About} from "@/components/ticket/About"
+import {Questions} from "@/components/ticket/Questions"
+import {Contact} from "@/components/ticket/Contact"
+import {Diagram} from "@/components/ticket/Diagram"
+import {offers} from "@/data/offer"
+import {projects} from "@/data/portfolio"
 
-export const metadata = { alternates: { canonical: "/" } };
-
-const questions = [
-  ["Does this replace our receptionist?", "It can cover routine enquiries when your team is busy, or provide agreed after-hours coverage. We decide what stays with your staff and when the agent should hand over. Your team remains part of the call flow."],
-  ["Can it actually book an appointment?", "Where your calendar supports the required integration, we can build and test direct booking. Otherwise, the agent captures a request for your team to confirm. Callers should always know which one has happened."],
-  ["What if it doesn't know the answer?", "We define the information it can use and the questions that go to a person. The next step may be a transfer or a callback request, depending on your coverage and phone setup."],
-  ["Will we need a new CRM?", "Only if your current workflow needs one. We review your existing tools first. Custom CRM, booking and invoicing software is a separately scoped project."],
-  ["What does it cost?", "The quote depends on your call flow, integrations, usage and support needs. We agree setup costs, ongoing care, included usage and any overage rate before launch. Bring your call volumes if you have them."],
-  ["Do you only work in one industry?", "We work across Home Services and Health & Beauty in the USA, UK and Australia. The call flow is tailored to your business. We check the fit of each workflow and integration together."],
-];
-
-export default function Home() {
-  return <>
-    <DiscoveryCallAutoOpen />
-    <section className="hero voice-hero shell">
-      <div className="hero-topline"><Label>AI RECEPTIONISTS · CRM · AUTOMATION</Label><span className="availability"><i /> USA · UK · Australia</span></div>
-      <div className="hero-body">
-        <div className="hero-copy">
-          <h1>An AI receptionist<br /><em>that answers your calls.</em></h1>
-          <p>For trades, salons and clinics. It answers questions, takes details and books jobs while you work.</p>
-          <div className="hero-actions"><DiscoveryCallLink className="button orange-button">Book a free demo <ArrowUpRight size={18} /></DiscoveryCallLink><a className="text-link" href="#services">What we build <ArrowUpRight size={17} /></a></div>
-        </div>
-        <HeroDemo />
-      </div>
-    </section>
-    <KeywordStrip />
-    <MissedCalls />
-    <CallToJob anchor />
-    <FounderNote />
-    <Process />
-    <section className="faq-section shell"><Label>QUESTIONS</Label><div>{questions.map(([q, a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
-    <CTA />
-  </>;
+const shown=offers.flatMap(o=>o.home)
+const more=projects.map(p=>p.id).filter(id=>!shown.includes(id))
+export const metadata={alternates:{canonical:"/"}}
+export default function Home(){
+ return <>
+ <DiscoveryCallAutoOpen/>
+ <Stage/>
+ <Agents/>
+ <section className="marks"><h2>Brands we’ve worked on</h2><Logos/></section>
+ <div className="sheet bands">
+ {offers.map((s,i)=><Swipe key={s.slug} tiles={s.home.length} back={i%2===1}><section style={{'--tone':'var(--'+s.color+')'} as React.CSSProperties}>
+ <header>
+ <h2><Link href={'/services/'+s.slug}>{s.name}</Link></h2>
+ <p>{s.title}</p>
+ {s.numbers&&<Figures small items={s.numbers}/>}
+ <div><Link className="press" href={'/?need='+encodeURIComponent(s.need)+'#contact'}>I need {s.need.replace(" for my business","").replace(/^./, c=>c.toLowerCase())}</Link><Link href={'/services/'+s.slug}>How it works</Link></div>
+ </header>
+ <Work rail ids={s.home}/>
+ </section></Swipe>)}
+ </div>
+ <div className="sheet"><Diagram kind="connected"/></div>
+ <section className="sheet evidence">
+ <h2 className="title">Ask your own records.</h2>
+ <div>{[["blackstone","Who still owes us money?"],["building","Can a resident keep a dog?"]].map(([id,question])=><figure key={id}><Film click="project" id={id+"-ai"}/><figcaption><ProjectLink id={id}>{question}</ProjectLink></figcaption></figure>)}</div>
+ </section>
+ <section className="sheet"><h2 className="title"><Link href="/work">More work</Link></h2><Work tight ids={more}/></section>
+ <About/><Questions/><Contact/>
+ </>
 }

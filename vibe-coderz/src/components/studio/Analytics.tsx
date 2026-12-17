@@ -24,6 +24,8 @@ export function Analytics() {
   const [consent, setConsent] = useState<"granted" | "denied" | null>(null);
   const [ready, setReady] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Until the saved answer is read, the banner stays hidden so it never flashes.
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     const savedConsent = window.localStorage.getItem(consentKey);
@@ -31,6 +33,7 @@ export function Analytics() {
       if (savedConsent === "granted" || savedConsent === "denied") {
         setConsent(savedConsent);
       }
+      setChecked(true);
     }, 0);
 
     const openSettings = (event: MouseEvent) => {
@@ -74,7 +77,7 @@ export function Analytics() {
     return () => document.removeEventListener("click", onClick);
   }, [ready]);
 
-  const bannerOpen = consent === null || settingsOpen;
+  const bannerOpen = checked && (consent === null || settingsOpen);
   // Lets CSS keep other floating widgets out of the way while the banner is open.
   useEffect(() => {
     const root = document.documentElement;
@@ -87,6 +90,7 @@ export function Analytics() {
 
   const saveConsent = (value: "granted" | "denied") => {
     window.localStorage.setItem(consentKey, value);
+    if(value==="denied" && ready) window.location.reload();
     setConsent(value);
     setSettingsOpen(false);
   };
@@ -105,16 +109,11 @@ gtag('config', '${measurementId}', { send_page_view: false });`}
         </>
       )}
       {bannerOpen && (
-        <aside className="cookie-banner" aria-label="Cookie preferences">
-          <p className="eyebrow">YOUR PRIVACY</p>
-          <h2>Help us understand how the site is used.</h2>
-          <p className="cookie-full">With your permission, we use Google Analytics to measure visits, page views, and contact interest. You can change your choice at any time.</p>
-          <p className="cookie-short">Can we use Google Analytics to measure visits? You can change this any time.</p>
-          <div className="cookie-actions">
-            <button className="cookie-reject" type="button" onClick={() => saveConsent("denied")}>Reject analytics</button>
-            <button className="button orange-button" type="button" onClick={() => saveConsent("granted")}>Accept analytics</button>
-          </div>
-          <Link href="/privacy">Read our Privacy Policy</Link>
+        <aside data-settings={settingsOpen} className="cookie-banner" aria-label="Cookie preferences">
+          <span>Can we count visits with Google Analytics?</span>
+          <button type="button" onClick={() => saveConsent("denied")}>No</button>
+          <button type="button" onClick={() => saveConsent("granted")}>Yes</button>
+          <Link href="/privacy">Privacy</Link>
         </aside>
       )}
     </>

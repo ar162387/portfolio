@@ -13,13 +13,13 @@ export function pageMetadata(
       title: `${title} | Vibecoderzz`,
       description,
       url: path,
-      images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+      images: [{ url: "/share.png", width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/opengraph-image"],
+      images: ["/share.png"],
     },
   };
 }
@@ -33,7 +33,7 @@ export function absolute(path: string) {
   return new URL(path, studio.url).toString();
 }
 export const organizationId = () => absolute("/#organization");
-export const areaServed = ["United States", "United Kingdom", "Australia"].map(
+export const areaServed = ["United States", "United Kingdom", "Pakistan"].map(
   (name) => ({ "@type": "Country", name }),
 );
 export function breadcrumbLd(items: { name: string; path: string }[]) {

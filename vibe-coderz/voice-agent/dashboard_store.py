@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import (
     Boolean, DateTime, ForeignKey, Index, Integer, String, Text, create_engine, func, inspect, or_, select, text, update,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -196,6 +197,30 @@ def start_conversation(*, transport_id: str | None, channel: str) -> str:
     with SessionLocal.begin() as db:
         db.add(Conversation(id=conversation_id, transport_id=transport_id, channel=channel))
     return conversation_id
+
+
+def record_contact(message_id: str, *, need: str, text: str, name: str, email: str, phone: str) -> bool:
+    """Save one website form message as a lead. A repeated send keeps one copy."""
+    try:
+        with SessionLocal.begin() as db:
+            if db.get(Conversation, message_id) is not None:
+                return False
+            now = _now()
+            db.add(Conversation(
+                id=message_id, channel="form", status="completed",
+                offer_interest=need[:50] or None, need_summary=text[:2000] or need[:2000] or None,
+                contact_name=name[:150] or None, contact_email=email[:254] or None,
+                contact_phone=phone[:50] or None, message_count=1, user_turns=1,
+                started_at=now, last_activity_at=now, ended_at=now, termination_reason="form_sent",
+            ))
+            db.flush()
+            db.add(ConversationMessage(
+                conversation_id=message_id, role="user", message_id=message_id,
+                text=". ".join(part for part in (need, text) if part)[:12_000], created_at=now,
+            ))
+            return True
+    except IntegrityError:
+        return False
 
 
 def add_message(
@@ -488,6 +513,7 @@ def list_conversations(*, limit: int = 100, stage: str = "", search: str = "") -
             query = query.where(or_(
                 Conversation.contact_name.ilike(pattern),
                 Conversation.contact_email.ilike(pattern),
+                Conversation.contact_phone.ilike(pattern),
                 Conversation.company_type.ilike(pattern),
                 Conversation.need_summary.ilike(pattern),
             ))

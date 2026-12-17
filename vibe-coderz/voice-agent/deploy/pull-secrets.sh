@@ -53,6 +53,8 @@ allowed = required | {
     "RESEND_API_KEY",
     "DEMO_EMAIL_FROM",
     "DEMO_EMAIL_SEND_APPROVED",
+    "CONTACT_EMAIL_TO",
+    "CONTACT_EMAIL_FROM",
 }
 settings = {key: value for key, value in values.items() if key in allowed and value != ""}
 settings.update({

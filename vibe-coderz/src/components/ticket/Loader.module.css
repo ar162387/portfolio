@@ -1,0 +1,37 @@
+.loader { position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:26px; color:var(--ink); visibility:hidden }
+.loader::before { content:""; position:absolute; inset:0; background:var(--ticket); transition:opacity .4s .2s }
+:global(html[data-loading]) .loader { visibility:visible }
+:global(html[data-loading]):has(.loader) { overflow:hidden }
+
+/* The helmet fills up as the page loads. It has a slow start of its own, so it
+   moves before the page's code has arrived. */
+@property --done { syntax:"<number>"; inherits:true; initial-value:0 }
+@property --start { syntax:"<number>"; inherits:true; initial-value:0 }
+.helmet { position:relative; width:clamp(120px,13vw,172px); transition:--done .35s ease-out; animation:start 6s cubic-bezier(.1,.6,.4,1) forwards }
+@keyframes start { to { --start:.4 } }
+.helmet svg { display:block; width:100%; height:auto; fill:currentColor }
+.empty, .full { position:absolute; inset:0 }
+.empty { opacity:.16; transition:opacity .2s }
+.full { clip-path:inset(calc(100% - max(var(--done), var(--start)) * 100%) 0 0 0) }
+
+/* Asleep, then awake, then looking from side to side. */
+.helmet [data-mark] { position:relative; animation:none }
+.helmet [data-mark] > path:first-child { visibility:hidden }
+.helmet [data-mark] > path { animation:face 2.4s .7s ease-in-out infinite }
+.helmet [data-mark] > g { animation:scan 2.4s .7s ease-in-out infinite }
+.helmet [data-mark] > g > g { animation:wake .7s linear, shut 2.4s .7s linear infinite }
+@keyframes wake { 0%,42% { transform:scaleY(.08) } 58%,72%,90%,100% { transform:none } 80% { transform:scaleY(.08) } }
+@keyframes scan { 0%,6%,94%,100% { transform:none } 18%,42% { transform:translate(-12px,1px) } 58%,82% { transform:translate(12px,1px) } }
+@keyframes face { 0%,6%,94%,100% { transform:none } 18%,42% { transform:translate(-5px,0) } 58%,82% { transform:translate(5px,0) } }
+@keyframes shut { 0%,46%,54%,100% { transform:none } 50% { transform:scaleY(.08) } }
+
+.name { position:relative; font-size:34px; line-height:1.1; font-weight:840; letter-spacing:-.05em; transition:opacity .2s }
+
+/* One last blink, then everything else makes way while the helmet flies to the header. */
+.loader[data-leaving]::before, .loader[data-leaving] .name, .loader[data-leaving] .empty { opacity:0 }
+.loader[data-leaving] [data-mark] > :is(path,g) { animation:none }
+.loader[data-leaving] [data-mark] > g > g { animation:last .24s linear }
+@keyframes last { 0%,100% { transform:none } 50% { transform:scaleY(.08) } }
+
+@media (prefers-reduced-motion:reduce) { .helmet [data-mark] > :is(path,g), .helmet [data-mark] > g > g { animation:none } }
+@media print { .loader { display:none } }

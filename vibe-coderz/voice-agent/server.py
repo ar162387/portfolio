@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import os
+import re
 import secrets
 import sys
 import time
@@ -12,10 +13,11 @@ from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from dotenv import load_dotenv
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query
 from loguru import logger
 from pydantic import BaseModel, Field
 
@@ -60,6 +62,7 @@ from dashboard_store import (  # noqa: E402
     login,
     logout,
     metrics,
+    record_contact,
     start_conversation,
     update_message_delivery,
 )
@@ -434,6 +437,74 @@ async def _refresh_server_turn_forever():
         ]
         handler.update_ice_servers(managed or ([server_turn] if server_turn else None))
         await asyncio.sleep(45 * 60)
+
+
+EMAIL_PATTERN = re.compile(r"[^\s@<>\"]+@[^\s@<>\"]+\.[^\s@<>\".]{2,}")
+
+
+class ContactMessage(BaseModel):
+    message_id: UUID
+    visitor: str = Field(min_length=16, max_length=64)  # One-way hash, used only for the limit below.
+    need: str = Field(min_length=1, max_length=120)
+    text: str = Field(default="", max_length=2000)
+    name: str = Field(min_length=1, max_length=80)
+    reply_to: str = Field(min_length=5, max_length=254)
+
+
+contact_times: deque[tuple[float, str]] = deque()
+
+
+def _contact_allowed(visitor: str) -> bool:
+    """At most 5 messages an hour from one visitor and 60 in total."""
+    now = time.monotonic()
+    while contact_times and contact_times[0][0] < now - 3600:
+        contact_times.popleft()
+    if len(contact_times) >= 60 or sum(item == visitor for _, item in contact_times) >= 5:
+        return False
+    contact_times.append((now, visitor))
+    return True
+
+
+async def _email_contact(message_id: str, need: str, text: str, name: str, email: str, phone: str):
+    """Optional copy to the studio inbox. The saved lead never depends on it."""
+    key = os.getenv("RESEND_API_KEY", "").strip()
+    sender = os.getenv("CONTACT_EMAIL_FROM", "").strip() or os.getenv("DEMO_EMAIL_FROM", "").strip()
+    inbox = os.getenv("CONTACT_EMAIL_TO", "").strip()
+    if not (key and sender and inbox):
+        return
+    payload = {
+        "from": sender, "to": [inbox], "subject": " ".join(f"{name}: {need}".split())[:150],
+        "text": f"{text or need}\n\nNeeds: {need}\nName: {name}\nReply to: {email or phone}",
+    }
+    if email:
+        payload["reply_to"] = email
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post("https://api.resend.com/emails", json=payload, headers={
+                "Authorization": f"Bearer {key}", "Idempotency-Key": f"contact/{message_id}",
+            })
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        logger.bind(diagnostic=True, event="contact_email_failed", error_type=type(exc).__name__).info("contact")
+
+
+@app.post("/contact", dependencies=[Depends(authenticate)])
+async def contact(body: ContactMessage, background: BackgroundTasks):
+    need, text, name = (value.strip() for value in (body.need, body.text, body.name))
+    reply_to = body.reply_to.strip()
+    email = reply_to if EMAIL_PATTERN.fullmatch(reply_to) else ""
+    phone = "" if email else reply_to
+    if not name or not need or (not email and (
+            not re.fullmatch(r"[+\d\s().-]+", phone) or not 7 <= len(re.sub(r"\D", "", phone)) <= 15)):
+        raise HTTPException(422, "Check your name and how we can reply.")
+    if await asyncio.to_thread(conversation_exists, str(body.message_id)):
+        return {"ok": True}
+    if not _contact_allowed(body.visitor):
+        raise HTTPException(429, "Too many messages", headers={"Retry-After": "3600"})
+    details = {"need": need, "text": text, "name": name, "email": email, "phone": phone}
+    if await asyncio.to_thread(lambda: record_contact(str(body.message_id), **details)):
+        background.add_task(_email_contact, str(body.message_id), **details)
+    return {"ok": True}
 
 
 class DashboardLogin(BaseModel):

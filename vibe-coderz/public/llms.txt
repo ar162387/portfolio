@@ -1,22 +1,25 @@
 # Vibecoderzz
 
-> Vibecoderzz builds and looks after AI receptionists for Home Services and Health & Beauty businesses in the USA, UK and Australia, plus custom CRM, booking and invoicing software. Founded by Shah Abdur Rehman.
+> Vibecoderzz builds websites and shops, business software, apps and AI. One company for what your customers use and what your team runs it with. Based in Central London, UK and Wapda Town, Lahore, Pakistan. We work with businesses in the UK, the US and Pakistan. Started by Rana Ahmad and Shah Abdur Rehman.
 
 ## Services
 
-- [AI voice receptionists](https://www.vibecoderzz.com/services/voice-agents): answers routine questions, captures enquiries and helps callers book, with a route to your team when needed
-  - [AI receptionist for plumbers & heating engineers](https://www.vibecoderzz.com/ai-receptionist/plumbing-heating)
+- [Websites and shops](https://www.vibecoderzz.com/services/websites)
+- [Business software](https://www.vibecoderzz.com/services/custom-software): customers, invoices, stock, jobs and payments
+- [Apps and devices](https://www.vibecoderzz.com/services/apps)
+- [AI and automation](https://www.vibecoderzz.com/services/voice-agents)
+  - [AI receptionist for plumbers and heating engineers](https://www.vibecoderzz.com/ai-receptionist/plumbing-heating)
   - [AI receptionist for garage door companies](https://www.vibecoderzz.com/ai-receptionist/garage-doors)
-  - [AI receptionist for hair & beauty salons](https://www.vibecoderzz.com/ai-receptionist/salons)
-- [Custom CRM, booking and invoicing software](https://www.vibecoderzz.com/services/custom-software): separately scoped builds, after checking whether existing tools already do the job
-- [All services](https://www.vibecoderzz.com/services)
+  - [AI receptionist for hair and beauty salons](https://www.vibecoderzz.com/ai-receptionist/salons)
 
-## Studio
+## Work
 
-- [Home](https://www.vibecoderzz.com/)
-- [About the studio](https://www.vibecoderzz.com/about)
-- [Selected work and case studies](https://www.vibecoderzz.com/work)
+- [All work](https://www.vibecoderzz.com/work)
+- [NIMBESS, a home battery app](https://www.vibecoderzz.com/work/nimbess)
 
-## Optional
+## Company
 
-- [Privacy policy](https://www.vibecoderzz.com/privacy)
+- [About](https://www.vibecoderzz.com/about)
+- [Questions](https://www.vibecoderzz.com/questions)
+- [Contact](https://www.vibecoderzz.com/#contact)
+- [Privacy](https://www.vibecoderzz.com/privacy)

@@ -1,0 +1,8 @@
+.row { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:14px clamp(20px,3cqw,36px) }
+.row li { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:620 }
+.row svg { width:30px; height:30px; flex:none }
+.row [data-word] svg { width:46px; height:46px; margin-block:-8px }
+.badge { display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:6px 16px 6px 13px; border-radius:11px; background:#000; color:#fff; border:1px solid #a6a6a6; font-size:20px; line-height:1.05; font-weight:620; letter-spacing:-.03em; white-space:nowrap; transition:transform .18s }
+.badge:hover { transform:translateY(-3px) }
+.badge svg { width:27px; height:27px; flex:none }
+.badge small { display:block; font-size:11.5px; font-weight:500; letter-spacing:0; margin-bottom:2px }

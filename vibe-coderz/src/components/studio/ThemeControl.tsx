@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { Laptop, Moon, Sun } from "lucide-react";
 
 type ThemeChoice = "system" | "light" | "dark";
@@ -19,6 +19,21 @@ const snapshot = (): ThemeChoice => {
 
 export function ThemeControl() {
   const choice = useSyncExternalStore<ThemeChoice>(subscribe, snapshot, () => "system");
+  // The page that says "not found" is drawn without the script that picks the theme.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.theme) return;
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(storageKey);
+    } catch {
+      // The system theme is used.
+    }
+    root.dataset.themeChoice = saved === "light" || saved === "dark" ? saved : "system";
+    root.dataset.theme = saved === "light" || saved === "dark" ? saved
+      : window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    window.dispatchEvent(new Event(changeEvent));
+  }, []);
   const choose = (next: ThemeChoice) => {
     document.documentElement.setAttribute("data-theme-choice", next);
     document.documentElement.setAttribute(

@@ -567,3 +567,79 @@ def test_stalled_input_flush_has_a_finite_deadline(client, monkeypatch):
     response = client.post('/input', json={**credentials, 'message_id': 'voice-user:hanging', 'text': 'Hello'}, headers=AUTH)
     assert response.status_code == 504
     service.send_text_reliably.assert_not_awaited()
+
+
+def _contact(**changes):
+    return {"message_id": str(__import__("uuid").uuid4()), "visitor": "v" * 64, "need": "A website",
+            "text": "I run a garage.", "name": "Sam", "reply_to": "sam@example.com", **changes}
+
+
+@pytest.fixture
+def contact_store(client):
+    """Keep every form message made here out of the local dashboard."""
+    from dashboard_store import Conversation, ConversationMessage, SessionLocal
+    server.contact_times.clear()
+    made = []
+    yield made
+    with SessionLocal.begin() as db:
+        for message_id in made:
+            db.query(ConversationMessage).filter_by(conversation_id=message_id).delete()
+            db.query(Conversation).filter_by(id=message_id).delete()
+    server.contact_times.clear()
+
+
+def test_contact_is_private_saved_once_and_listed_as_a_lead(client, contact_store, monkeypatch):
+    from dashboard_store import get_conversation
+    monkeypatch.setenv("CONTACT_EMAIL_TO", "")
+    body = _contact()
+    contact_store.append(body["message_id"])
+    assert client.post("/contact", json=body).status_code == 401
+    for _ in range(2):
+        assert client.post("/contact", headers=AUTH, json=body).json() == {"ok": True}
+    lead = get_conversation(body["message_id"])
+    assert (lead["channel"], lead["contact_name"], lead["contact_email"]) == ("form", "Sam", "sam@example.com")
+    assert lead["offer_interest"] == "A website" and len(lead["messages"]) == 1
+    assert "I run a garage." in lead["messages"][0]["text"]
+
+
+def test_contact_accepts_a_phone_number_and_rejects_no_way_to_reply(client, contact_store, monkeypatch):
+    from dashboard_store import get_conversation
+    monkeypatch.setenv("CONTACT_EMAIL_TO", "")
+    body = _contact(reply_to="+44 7700 900123")
+    contact_store.append(body["message_id"])
+    assert client.post("/contact", headers=AUTH, json=body).status_code == 200
+    assert get_conversation(body["message_id"])["contact_phone"] == "+44 7700 900123"
+    for bad in ({"reply_to": "call me"}, {"reply_to": "a@b"}, {"reply_to": "12345"}, {"name": "  "}, {"message_id": "1"}):
+        assert client.post("/contact", headers=AUTH, json=_contact(**bad)).status_code == 422
+
+
+def test_contact_limits_one_visitor_without_blocking_others(client, contact_store, monkeypatch):
+    monkeypatch.setenv("CONTACT_EMAIL_TO", "")
+    codes = []
+    for visitor in ["a" * 64] * 6 + ["b" * 64]:
+        body = _contact(visitor=visitor)
+        contact_store.append(body["message_id"])
+        codes.append(client.post("/contact", headers=AUTH, json=body).status_code)
+    assert codes == [200] * 5 + [429, 200]
+
+
+def test_contact_email_copy_is_optional_and_replies_to_the_visitor(client, contact_store, monkeypatch):
+    sent = []
+
+    class Mail:
+        def __init__(self, **_): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): return False
+        async def post(self, url, json, headers):
+            sent.append((url, json, headers))
+            raise server.httpx.ConnectError("offline")
+
+    monkeypatch.setattr(server.httpx, "AsyncClient", Mail)
+    monkeypatch.setenv("RESEND_API_KEY", "test")
+    monkeypatch.setenv("CONTACT_EMAIL_FROM", "site@example.com")
+    monkeypatch.setenv("CONTACT_EMAIL_TO", "owner@example.com")
+    body = _contact(name="Sam\nBcc: x")
+    contact_store.append(body["message_id"])
+    # A failed email never loses the saved message.
+    assert client.post("/contact", headers=AUTH, json=body).status_code == 200
+    assert sent[0][1]["reply_to"] == "sam@example.com" and "\n" not in sent[0][1]["subject"]

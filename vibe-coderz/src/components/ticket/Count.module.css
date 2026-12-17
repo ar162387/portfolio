@@ -1,0 +1,8 @@
+/* The final number holds the space, so nothing moves while it counts. */
+.count { display:inline-grid; font-variant-numeric:tabular-nums; white-space:nowrap }
+.count > span { grid-area:1/1 }
+.end { opacity:0 }
+.figures { display:flex; flex-wrap:wrap; gap:24px clamp(32px,7cqw,110px); margin:4% 0 8%; padding:4% 0; border-block:2px dashed var(--line); font-size:clamp(18px,2.2cqw,25px); line-height:1.35 }
+.figures strong { display:block; font-size:clamp(44px,8.4cqw,118px); line-height:1; font-weight:800; letter-spacing:-.06em; margin-bottom:8px }
+.small { gap:10px 26px; margin:14px 0 0; padding:0; border:0; font-size:16px; line-height:1.3 }
+.small strong { font-size:clamp(28px,2.3vw,38px); margin-bottom:2px }

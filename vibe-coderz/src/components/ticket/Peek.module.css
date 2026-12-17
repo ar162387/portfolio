@@ -1,0 +1,15 @@
+/* Where it looks, from -1 to 1 each way. */
+@property --x { syntax:"<number>"; inherits:true; initial-value:0 }
+@property --y { syntax:"<number>"; inherits:true; initial-value:0 }
+/* The corner crops the helmet at the bottom and the right edge of the screen. */
+.corner { --size:min(30vw,480px); position:absolute; bottom:0; right:min(0px,(1500px - 100vw)/2); width:calc(var(--size)*.93); height:calc(var(--size)*.9); overflow:clip; overflow-clip-margin:0px; pointer-events:none; transition:--x .5s cubic-bezier(.3,.9,.3,1), --y .5s cubic-bezier(.3,.9,.3,1) }
+.helmet { width:var(--size); transition:transform .9s cubic-bezier(.25,1.25,.4,1) }
+.corner[data-down] .helmet { transform:translateY(70%) }
+.helmet [data-mark] { width:100%; animation:none; transform:translate(calc(var(--x)*1.2%),calc(var(--y)*1% + 1%)) rotate(calc(var(--x)*4deg)) }
+/* The eyes travel further than the visor, which gives the head its depth. */
+.helmet [data-mark] > path:nth-of-type(2) { animation:none; transform:translate(calc(var(--x)*7px),calc(var(--y)*5px)) }
+.helmet [data-mark] > g { animation:none; transform:translate(calc(var(--x)*15px),calc(var(--y)*10px)) }
+/* Kept high enough that the call button never covers the eyes. */
+@media (max-width:1199px) { .corner { --size:max(30vw,330px); height:calc(var(--size)*.98) } }
+@media (max-width:899px) { .corner { --size:min(84vw,400px); position:relative; right:auto; width:var(--size); height:calc(var(--size)*.88); margin-inline:auto } }
+@media print { .corner { display:none } }

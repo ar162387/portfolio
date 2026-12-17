@@ -96,7 +96,6 @@ environment values; production rendering also needs them at build time.
   day, including weekends, with 30-minute appointments. Visitor-local dates are
   converted to UTC; invitations retain the attendee timezone and the host profile
   uses Asia/Karachi. The assistant rechecks offered slots immediately before booking.
-  See `../docs/calendar-booking-fix.md` for configuration and verification details.
 - With `CAL_API_KEY` plus an event type ID or username/event slug configured, the
   assistant can offer real Cal.com slots and create bookings. It only announces a
   confirmation after Cal.com returns a booking UID. Without those settings, it reports
@@ -202,5 +201,3 @@ facts, audio auditions, registered tools and publication history. Drafts are
 separate from published settings; conversations retain their configuration on
 reconnect. Templates can be imported/exported without credentials.
 
-See [the playground blueprint](../docs/agent-playground.md) for setup, voice
-research, validation, deployment, rollback and client adaptation boundaries.

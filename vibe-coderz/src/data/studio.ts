@@ -56,18 +56,3 @@ export const groups = [
 export const services = groups.flatMap((g) =>
   g.services.map((s) => ({ ...s, group: g.name, code: g.code })),
 );
-export const projects = content.portfolio.map((p) => ({
-  ...p,
-  screenshots: p.screenshots.filter((s) => s !== "/assets/img/yapp/image3.png"),
-  type: p.tags.includes("Mobile") ? "Mobile" : "Web",
-  description:
-    p.id === "yapp-multimedia"
-      ? "A Flutter application that combines an image with recorded audio to create a shareable video. The product includes media capture, on-device processing, playback, and a library for managing creations."
-      : p.description,
-  tech:
-    p.id === "bms-system"
-      ? "React, TypeScript, Laravel, WebSockets"
-      : p.id === "yapp-multimedia"
-        ? "Flutter, FFmpegKit, Provider"
-        : p.tech,
-}));

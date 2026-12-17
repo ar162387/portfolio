@@ -1,31 +1,24 @@
-import { StudioExperience } from "@/components/studio/Experience";
+import {Frame} from "@/components/ticket/Frame";
 import type { Metadata } from "next";
 import "./globals.css";
-import "./experience.css";
-import "./voice-agency.css";
-import { Navigation } from "@/components/studio/Interactive";
-import { Footer } from "@/components/studio/Shared";
 import { studio } from "@/data/studio";
 import { jsonLd, absolute, organizationId, areaServed } from "@/lib/seo";
-import { Analytics } from "@/components/studio/Analytics";
-import { VoiceAssistantMount } from "@/components/studio/VoiceAssistantMount";
 export const metadata: Metadata = {
   metadataBase: new URL(studio.url),
   title: {
-    default: "AI Receptionists for Service Businesses | Vibecoderzz",
+    default: "Websites, business software, apps and AI | Vibecoderzz",
     template: "%s | Vibecoderzz",
   },
   description:
-    "AI receptionists that answer routine calls, capture enquiries and help callers book, for home services and health & beauty in the USA, UK and Australia.",
+    "We build the website or app your customers use and the software your team runs it with. London and Lahore.",
   openGraph: {
     type: "website",
     siteName: "Vibecoderzz",
     locale: "en_US",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+    images: [{ url: "/share.png", width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
-  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
 };
 export default function RootLayout({
   children,
@@ -35,22 +28,18 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preload" href="/fonts/mona-sans-latin-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var root=document.documentElement;var media=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;var saved;try{saved=localStorage.getItem("vibecoderzz-theme")}catch(e){}var choice=saved==="light"||saved==="dark"?saved:"system";root.dataset.themeChoice=choice;function sync(){var current=root.dataset.themeChoice;root.dataset.theme=current==="system"?(media&&media.matches?"dark":"light"):current}sync();if(media){var changed=function(){if(root.dataset.themeChoice==="system")sync()};if(media.addEventListener)media.addEventListener("change",changed);else if(media.addListener)media.addListener(changed)}})()`,
+            __html: `(function(){var root=document.documentElement;var media=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;var saved;try{saved=localStorage.getItem("vibecoderzz-theme")}catch(e){}var choice=saved==="light"||saved==="dark"?saved:"system";root.dataset.themeChoice=choice;function sync(){var current=root.dataset.themeChoice;root.dataset.theme=current==="system"?(media&&media.matches?"dark":"light"):current}sync();if(media){var changed=function(){if(root.dataset.themeChoice==="system")sync()};if(media.addEventListener)media.addEventListener("change",changed);else if(media.addListener)media.addListener(changed)}})();(function(){try{if(sessionStorage.getItem("vibecoderzz-opened"))return;sessionStorage.setItem("vibecoderzz-opened","1")}catch(e){return}var root=document.documentElement;root.dataset.loading="";setTimeout(function(){delete root.dataset.loading},8000)})()`,
           }}
         />
       </head>
       <body>
-        <Analytics />
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Navigation />
-        <StudioExperience />
-        <main id="main">{children}</main>
-        <Footer />
-        {process.env.VOICE_AGENT_URL && <VoiceAssistantMount />}
+        <Frame>{children}</Frame>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -63,15 +52,15 @@ export default function RootLayout({
                   url: absolute("/"),
                   email: studio.email,
                   description:
-                    "AI receptionists and custom CRM, booking and invoicing software for service businesses.",
-                  logo: absolute("/logo-vc.png"),
+                    "Websites, business software, apps and AI.",
+                  logo: absolute("/logo.png"),
                   sameAs: ["https://www.instagram.com/vibecoderzai/"],
                   areaServed,
-                  address: {
+                  address: [{
                     "@type": "PostalAddress",
                     addressLocality: "Central London",
                     addressCountry: "GB",
-                  },
+                  }, {"@type":"PostalAddress",addressLocality:"Wapda Town, Lahore",addressCountry:"PK"}],
                   founder: {
                     "@type": "Person",
                     "@id": absolute("/about#founder"),

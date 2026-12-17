@@ -87,7 +87,7 @@ export function Dashboard() {
     <DemoControls />
 
     <section className={styles.metrics} aria-label="Lead performance">
-      <article><MessageSquareText /><span>Conversations</span><strong>{metrics?.total_conversations ?? "—"}</strong><small>Every voice and chat session</small></article>
+      <article><MessageSquareText /><span>Conversations</span><strong>{metrics?.total_conversations ?? "—"}</strong><small>Calls, chats and website messages</small></article>
       <article><Target /><span>Qualified leads</span><strong>{metrics?.qualified_leads ?? "—"}</strong><small>{metrics?.qualification_rate ?? 0}% of conversations</small></article>
       <article><CalendarCheck /><span>Consultations booked</span><strong>{metrics?.booked_consultations ?? "—"}</strong><small>{metrics?.booking_rate ?? 0}% booking rate</small></article>
       <article><Users /><span>Open opportunities</span><strong>{items.filter((item) => item.qualified && item.status !== "booked").length}</strong><small>Qualified and awaiting booking</small></article>
@@ -111,7 +111,7 @@ export function Dashboard() {
       {error ? <p className={styles.emptyState}>{error}</p> : loading ? <p className={styles.emptyState}>Loading conversations…</p> : !items.length ? <p className={styles.emptyState}>No conversations match this view yet.</p> :
         <div className={styles.tableWrap}><table><thead><tr><th>Visitor</th><th>Need</th><th>Stage</th><th>Progress</th><th>Last activity</th><th /></tr></thead>
           <tbody>{items.map((item) => <tr key={item.id} onClick={() => openConversation(item.id)}>
-            <td><strong>{item.contact_name || item.company_type || "Anonymous visitor"}</strong><small>{item.contact_email || `${item.channel.replaceAll("_", " ")} conversation`}</small></td>
+            <td><strong>{item.contact_name || item.company_type || "Anonymous visitor"}</strong><small>{item.contact_email || item.contact_phone || `${item.channel.replaceAll("_", " ")} conversation`}</small></td>
             <td><strong>{displayInterest(item.offer_interest)}</strong><small>{item.need_summary || "Discovery has not started"}</small></td>
             <td><span className={styles.stage} data-stage={item.lead_stage}>{stageLabels[item.lead_stage] || item.lead_stage}</span></td>
             <td><div className={styles.progress}><i style={{ width: `${item.progress_score}%` }} /></div><small>{item.progress_score}%</small></td>
@@ -124,12 +124,12 @@ export function Dashboard() {
         <header><div><p className={styles.kicker}>{stageLabels[selected.lead_stage]?.toUpperCase()}</p><h2>{selected.contact_name || selected.company_type || "Anonymous visitor"}</h2></div><button onClick={() => setSelected(null)} aria-label="Close details"><X /></button></header>
         <div className={styles.leadFacts}>
           <div><span>Interest</span><strong>{displayInterest(selected.offer_interest)}</strong></div>
-          <div><span>Contact</span><strong>{selected.contact_email || "Not collected"}</strong></div>
+          <div><span>Contact</span><strong>{[selected.contact_email, selected.contact_phone].filter(Boolean).join(" · ") || "Not collected"}</strong></div>
           <div><span>Volume</span><strong>{selected.inquiry_volume || "Not discussed"}</strong></div>
           <div><span>Appointment · Pakistan time (Asia/Karachi)</span><strong>{formatDate(selected.appointment_start, "Asia/Karachi")}</strong></div>
         </div>
         <section className={styles.summary}><p className={styles.kicker}>LEAD SUMMARY</p><p>{selected.need_summary || "No business need was captured."}</p>{selected.qualification_reason && <small>{selected.qualification_reason}</small>}</section>
-        <section className={styles.transcript}><p className={styles.kicker}>TRANSCRIPT · {selected.message_count} MESSAGES</p>
+        <section className={styles.transcript}><p className={styles.kicker}>{selected.channel === "form" ? "WEBSITE MESSAGE" : `TRANSCRIPT · ${selected.message_count} MESSAGES`}</p>
           {selected.messages?.map((message) => <article key={message.id} data-role={message.role}><span>{message.role === "assistant" ? "STUDIO ASSISTANT" : "VISITOR"}<time>{formatDate(message.created_at)}</time></span><p>{message.text}</p></article>)}
         </section>
       </aside>

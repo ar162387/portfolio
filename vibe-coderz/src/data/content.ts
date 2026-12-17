@@ -59,27 +59,6 @@ export const content = {
             }
         },
         {
-            id: "yapp-multimedia",
-            title: "Yapp Multimedia",
-            category: "Social Platform",
-            brief: "Flutter app that combines an image with recorded audio into a shareable video, with on-device FFmpeg processing, playback and a creations library.",
-            seoTitle: "Yapp Multimedia Flutter App",
-            description: "The Yapp application allows users to create unique media experiences by combining audio, images, and video. Engineered a cross-platform social application using Flutter. Features include real-time messaging, media sharing, and user status updates. Implemented a scalable backend with Firebase Firestore to handle high concurrency and instant data syncing.",
-            role: "Lead Developer",
-            tech: "Flutter, Firebase, FFmpegKit, Provider",
-            image: "/assets/img/yapp/image0.png",
-            screenshots: [
-                "/assets/img/yapp/image0.png",
-                "/assets/img/yapp/image1.png",
-                "/assets/img/yapp/image2.png",
-                "/assets/img/yapp/image3.png"
-            ],
-            tags: ["Mobile", "Cross-Platform", "Social"],
-            links: {
-                github: "https://github.com/ar162387/yapp",
-            }
-        },
-        {
             id: "bms-system",
             title: "Building Management System",
             category: "Management System",

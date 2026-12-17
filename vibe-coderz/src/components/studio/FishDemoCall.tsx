@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { FishAgentError, useAgentMessages, useConversation } from "@fishaudio/agent-react";
 import type { SessionToken } from "@fishaudio/agent-react";
-import { ArrowUpRight, Mic, MicOff, PhoneOff, Send } from "lucide-react";
+import { Mic, MicOff, PhoneOff, Send } from "lucide-react";
 import styles from "./voice-assistant.module.css";
 import { useCallRingback } from "@/lib/use-call-ringback";
 
@@ -156,7 +156,7 @@ export function FishDemoCall({
         ) : connecting ? (
           <button className={styles.start} onClick={() => void end()}>Cancel connection</button>
         ) : (
-          <button className={styles.start} onClick={() => void start()}><Mic size={18} /> Start talking <ArrowUpRight size={18} aria-hidden="true" /></button>
+          <button className={styles.start} onClick={() => void start()}><Mic size={18} /> Start talking</button>
         )}
       </div>
     </section>

@@ -1,0 +1,19 @@
+.agents { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(32px,5vw,84px); align-items:center }
+/* Room for the longest text, so the heading stays still. */
+.words p { min-height:5.8em; margin-top:clamp(18px,1.8vw,28px); max-width:34ch; font-size:clamp(20px,1.65vw,28px); line-height:1.42; letter-spacing:-.025em }
+.side { min-width:0 }
+.side > p { margin-top:16px; font-size:16px; color:var(--muted) }
+.side > p a { text-decoration:underline; text-underline-offset:4px }
+.box { overflow:hidden; border:2px solid var(--ink); border-radius:26px; background:var(--paper) }
+.box > dialog[open] { max-width:none; margin:0; border:0; border-radius:0; box-shadow:none }
+.chips { display:flex; flex-wrap:wrap; gap:8px; padding:16px; background:var(--pink); border-bottom:2px solid var(--ink) }
+.chips button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:6px 16px 6px 13px; font-size:17px; font-weight:680; letter-spacing:-.03em; background:var(--paper); border:2px solid var(--ink); border-radius:30px; transition:background-color .2s }
+.chips button:hover { background:var(--ticket) }
+.chips button[aria-pressed=true] { background:var(--ink); color:var(--paper) }
+.chips svg { width:19px; height:19px; flex:none }
+@media (max-width:899px) {
+  .agents { grid-template-columns:100%; gap:22px }
+  .words p { min-height:0; max-width:none; font-size:18px; margin-top:14px }
+  .chips { padding:12px; gap:7px }
+  .chips button { font-size:16px; padding:5px 12px 5px 10px; gap:6px }
+}

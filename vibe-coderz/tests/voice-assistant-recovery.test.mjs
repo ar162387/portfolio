@@ -7,13 +7,13 @@ import ts from 'typescript';
 const compile = (path) => ts.transpileModule(readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const component = compile('src/components/studio/VoiceAssistant.tsx');
 const watchdog = compile('src/lib/voice-session-watchdog.ts');
-function harness({ failFirst = false, delayedSession = false, refused = false, withAudio = false, niche } = {}) {
+function harness({ failFirst = false, delayedSession = false, refused = false, withAudio = false, niche, inline = true, offline = false } = {}) {
   const hooks = [], clients = [], requests = [], timers = new Set(), timeouts = new Map();
   let cursor = 0, sessionResolve, effectCursor = 0;
   const ringback = { starts: 0, playing: false };
   const effectDeps = [], pendingEffects = [];
   const window = new EventTarget(); Object.assign(window, { isSecureContext: true, location: { search: '' } });
-  const document = new EventTarget(), navigator = { onLine: true };
+  const document = new EventTarget(), navigator = { onLine: !offline };
   const timeout = (fn, ms) => { const id = setTimeout(fn, ms); id.unref(); timers.add(id); timeouts.set(id, { fn, ms }); return id; };
   const clear = (id) => { clearTimeout(id); clearInterval(id); timers.delete(id); timeouts.delete(id); };
   const interval = (fn, ms) => { const id = setInterval(fn, ms); id.unref(); timers.add(id); return id; };
@@ -37,6 +37,7 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
   class Transport { peerConnection() { return undefined; } }
   const jsx = (type, props) => ({ type, props });
   const react = {
+    useId: () => "test-assistant",
     useRef: (initial) => { const index = cursor++; return hooks[index] ??= { current: initial }; },
     useState: (initial) => { const index = cursor++; if (!(index in hooks)) hooks[index] = initial;
       return [hooks[index], (value) => { hooks[index] = typeof value === 'function' ? value(hooks[index]) : value; }]; },
@@ -57,6 +58,8 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
     if (name === 'react') return react;
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'fragment' };
     if (name === 'lucide-react') return {};
+    if (name === 'next/link') return { default: 'a' };
+    if (name === './VoiceBars') return { VoiceBars: 'voice-bars' };
     if (name.endsWith('.css')) return { default: {} };
     if (name === '@/lib/voice-session-watchdog') return wd;
     if (name === '@/lib/use-call-ringback') return { useCallRingback: () => ({
@@ -70,8 +73,8 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
   } });
   const render = () => {
     cursor = 0; effectCursor = 0; pendingEffects.length = 0;
-    const tree = exports.VoiceAssistant({ niche });
-    if (withAudio && !hooks[1].current) hooks[1].current = { play: async () => {}, pause() {}, load() {}, removeAttribute() {} };
+    const tree = exports.VoiceAssistant({ niche, inline });
+    if (withAudio && !hooks[0].current) hooks[0].current = { play: async () => {}, pause() {}, load() {}, removeAttribute() {} };
     for (const node of nodes(tree)) {
       if (node.type === 'dialog' && node.props.ref && !node.props.ref.current) {
         node.props.ref.current = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
@@ -200,10 +203,10 @@ test('farewell mutes input and rejects new turns and late SDK callbacks until En
 });
 
 
-test('message input is hidden until connected and disappears when the call ends', async () => {
+test('message input shows before a call, hides while connecting and disappears when the call ends', async () => {
   const h = harness({ delayedSession: true });
   try {
-    assert.equal(h.elements().some(n => n.type === 'form'), false);
+    assert.equal(h.elements().some(n => n.type === 'form'), true);
     h.button('Start talking').props.onClick(); await settle();
     assert.equal(h.elements().some(n => n.type === 'form'), false);
     assert.ok(h.elements().some(n => n.props?.['data-state'] === 'connecting'));
@@ -252,3 +255,83 @@ for (const niche of ['garage-doors', 'salons', 'heating-plumbing', 'sadia-khan-s
     } finally { h.dispose(); }
   });
 }
+
+test('typing a question before a call starts one and sends that question', async () => {
+  const h = harness({});
+  try {
+    h.elements().find(n => n.type === 'input').props.onChange({ target: { value: 'Do you build shops?' } });
+    await h.elements().find(n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await settle();
+    assert.equal(h.clients.length, 1);
+    const sent = h.requests.filter(r => r.url.endsWith('/input'));
+    assert.equal(sent.length, 1);
+    assert.match(JSON.stringify(sent[0].body), /Do you build shops\?/);
+  } finally { h.dispose(); }
+});
+
+// The floating button: no panel in a call, a small card when something cuts it off.
+const bars = (h) => h.elements().find((n) => n.type === 'voice-bars').props.state;
+const card = (h) => h.elements().find((n) => n.props?.role === 'alert');
+const launch = (h) => h.elements().find((n) => n.type === 'button' && 'aria-expanded' in n.props).props.onClick();
+async function call(h) { launch(h); h.button('Accept').props.onClick(); await settle(); }
+
+test('floating call shows only the button, whose bars follow the AI', async () => {
+  const h = harness({ inline: false });
+  try {
+    assert.equal(bars(h), 'rest');
+    await call(h);
+    assert.equal(bars(h), 'listening');
+    const bot = h.clients[0].callbacks;
+    bot.onBotLlmStarted(); bot.onBotStartedSpeaking(); bot.onBotLlmText({ text: 'Hello there' });
+    assert.equal(bars(h), 'speaking');
+    assert.equal(h.elements().some((n) => n.type === 'dialog'), false);
+    assert.equal(card(h), undefined);
+    assert.doesNotMatch(h.text(), /Hello there/);
+    bot.onBotLlmStopped(); bot.onBotStoppedSpeaking();
+    assert.equal(bars(h), 'listening');
+    launch(h); await settle();
+    assert.equal(bars(h), 'rest'); assert.equal(card(h), undefined);
+  } finally { h.dispose(); }
+});
+
+test('floating call that keeps dropping shows a card, and Close clears it', async () => {
+  const h = harness({ inline: false });
+  try {
+    await call(h);
+    h.clients[0].callbacks.onServerMessage({ type: 'voice-opening', committed: true });
+    h.clients[0].callbacks.onDisconnected();
+    assert.match(h.text(), /The call dropped.*Getting you back/);
+    await settle();
+    assert.match(h.text(), /You’re back/);
+    h.clients[1].callbacks.onDisconnected(); await settle();
+    assert.match(h.text(), /The call dropped/);
+    assert.equal(bars(h), 'rest');
+    h.button('Close').props.onClick(); await settle();
+    assert.equal(card(h), undefined);
+    await call(h);
+    assert.equal(h.clients.length, 3); assert.equal(h.clients[2].offer.greet, true);
+  } finally { h.dispose(); }
+});
+
+test('floating call says so when the visitor is offline or the AI is busy', async () => {
+  const offline = harness({ inline: false, offline: true });
+  const busy = harness({ inline: false, refused: true });
+  try {
+    await call(offline);
+    assert.equal(offline.clients.length, 0);
+    assert.match(offline.text(), /Couldn’t connect.*Check your internet connection, then try again/);
+    await call(busy);
+    assert.match(busy.text(), /Our AI is busy/);
+  } finally { offline.dispose(); busy.dispose(); }
+});
+
+test('floating call explains why it ended after a quiet minute', async () => {
+  const h = harness({ inline: false });
+  try {
+    await call(h);
+    const bot = h.clients[0].callbacks;
+    bot.onBotLlmStarted(); bot.onBotStartedSpeaking(); bot.onBotLlmText({ text: 'Hello' });
+    bot.onBotLlmStopped(); bot.onBotStoppedSpeaking();
+    h.fireIdle(); await settle();
+    assert.match(h.text(), /Call ended.*We didn’t hear you for a minute/);
+  } finally { h.dispose(); }
+});

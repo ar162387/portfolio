@@ -1,0 +1,242 @@
+.detail {
+  container-type: inline-size;
+}
+.detail header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px 32px;
+  font-size: 16px;
+}
+.detail header > div:first-child {
+  min-width: 0;
+}
+.actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+}
+.site {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid;
+  border-radius: 40px;
+  font-size: 17px;
+  font-weight: 640;
+  transition: transform 0.18s;
+}
+.site:hover {
+  transform: translateY(-3px);
+}
+.detail header > div:first-child a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.detail header :is(h1, h2) {
+  margin: 24px 0 12px;
+  font-size: clamp(40px, 9cqw, 118px);
+  overflow-wrap: anywhere;
+}
+.detail header p {
+  font-size: clamp(22px, 3cqw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.note {
+  margin: 18px 0;
+  font-size: 16px;
+  max-width: 66ch;
+  line-height: 1.45;
+}
+.reel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 2%;
+  background: var(--ticket);
+  border-radius: 18px;
+  padding: clamp(16px, 3cqw, 44px);
+  margin: 28px 0;
+}
+.reel figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 625;
+  line-height: 1.2;
+}
+.reel button {
+  box-shadow: 0 8px 16px #17161120;
+  border: 4px solid #171611;
+  border-radius: 12px;
+}
+.reel button video {
+  max-height: 62vh;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.phone {
+  flex: 1 1 23%;
+  max-width: 320px;
+}
+.phone button {
+  border-radius: 24px;
+}
+.wide {
+  flex: 1 1 46%;
+}
+.reel .wide:only-child,
+.reel .wide:nth-child(3):last-child {
+  flex-basis: 100%;
+}
+.story {
+  display: flex;
+  gap: 6%;
+  margin-block: clamp(38px, 6cqw, 90px);
+}
+.story section {
+  flex: 1;
+  max-width: 58ch;
+}
+.story :is(h2,h3) {
+  font-weight: 725;
+  letter-spacing: -0.04em;
+  font-size: clamp(25px, 3.2cqw, 46px);
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.story p {
+  font-size: clamp(18px, 2.2cqw, 25px);
+  line-height: 1.42;
+}
+/* Phone pictures stand beside the wide ones when a project has both. */
+.stills {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(20px, 3cqw, 36px);
+  margin-block: 48px;
+}
+.stills button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  cursor: zoom-in;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.stills span {
+  display: block;
+  position: relative;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.stills img {
+  object-fit: cover;
+  object-position: top;
+}
+.screens {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 3cqw, 36px) clamp(14px, 2cqw, 24px);
+}
+.screens span {
+  aspect-ratio: 1.6;
+  border-radius: 12px;
+}
+/* An odd one out takes the full width. */
+.screens button:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+.screens:not(:only-child)[data-count="2"] {
+  grid-template-columns: 100%;
+}
+.phones {
+  display: flex;
+  gap: clamp(14px, 2cqw, 24px);
+}
+.phones:only-child {
+  width: 100%;
+  justify-content: center;
+}
+.phones button {
+  flex: 0 1 280px;
+}
+.phones:not(:only-child) button {
+  width: clamp(170px, 24cqw, 280px);
+  flex: none;
+}
+.phones span {
+  aspect-ratio: 9 / 19.5;
+  border: clamp(5px, 0.7cqw, 8px) solid #171611;
+  border-radius: clamp(24px, 3.4cqw, 38px);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 45%, transparent);
+  background: #171611;
+}
+.phones img {
+  border-radius: clamp(18px, 2.7cqw, 30px);
+}
+.detail footer {
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+@container (max-width:680px) {
+  .story {
+    flex-direction: column;
+    gap: 24px;
+  }
+  .reel .wide {
+    flex-basis: 100%;
+  }
+  .reel .phone {
+    flex-basis: 45%;
+  }
+  .detail header {
+    flex-direction: column;
+  }
+  .actions {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+  .stills {
+    flex-direction: column;
+  }
+  .screens {
+    width: 100%;
+    flex: none;
+  }
+  .screens,
+  .screens:not(:only-child)[data-count="2"] {
+    grid-template-columns: 100%;
+  }
+  /* A row to slide through, as in the app stores. It runs to the edge of the screen. */
+  .phones,
+  .phones:only-child {
+    width: calc(100% + 36px);
+    margin-inline: -18px;
+    padding: 2px 18px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 18px;
+    scrollbar-width: none;
+  }
+  .phones button,
+  .phones:not(:only-child) button {
+    flex: none;
+    width: min(62cqw, 270px);
+    scroll-snap-align: start;
+  }
+}
