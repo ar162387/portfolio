@@ -1,6 +1,5 @@
 import { projects } from "@/data/portfolio";
 import { ProjectLink } from "./ProjectLink";
-import { Roll } from "./Roll";
 import s from "./Portfolio.module.css";
 
 const wordmarks = ["nimbess", "nimir", "tgif", "rar", "zipperz"];
@@ -45,10 +44,10 @@ function Row({ copy = false }: { copy?: boolean }) {
 export function Logos() {
   return (
     <div className={s.logos}>
-      <Roll className={s.line}>
+      <div className={s.line}>
         <Row />
         <Row copy />
-      </Roll>
+      </div>
       <span className={s.light} aria-hidden />
     </div>
   );

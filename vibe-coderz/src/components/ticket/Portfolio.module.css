@@ -1,8 +1,7 @@
 .logos { position:relative; isolation:isolate; overflow:hidden; background:var(--paper); --beam:#ffdf3c; --core:#fff0a0; --mix:lighten }
 :global([data-theme=dark]) .logos { --beam:#f2b900; --core:#6b5200; --mix:darken }
-.line { display:flex; width:max-content; animation:pass 64s linear 1.2s infinite paused }
-.line[data-rolling] { animation-play-state:running }
-.line[data-rolling]:has(:focus-visible) { animation-play-state:paused }
+.line { display:flex; width:max-content; animation:pass 64s linear infinite }
+.line:has(:focus-visible) { animation-play-state:paused }
 .line ul { display:flex; align-items:center; flex:none; list-style:none; margin:0; padding:0 0 0 clamp(20px,3vw,50px) }
 .line li { padding-right:clamp(44px,5.2vw,92px) }
 .line a, .brand { display:flex; gap:clamp(12px,1vw,18px); align-items:center; min-height:clamp(84px,8vw,128px); font-size:clamp(27px,2.9vw,46px); letter-spacing:-.05em; font-weight:740; white-space:nowrap; transition:transform .22s cubic-bezier(.3,1.6,.5,1) }
