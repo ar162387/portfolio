@@ -3,33 +3,7 @@ import Link from "next/link";
 import { DiscoveryCallLink } from "../studio/DiscoveryCallLink";
 import styles from "./Studio.module.css";
 
-const steps = [
-  ["Show us.", "Tell us how you do it today. A notebook or a spreadsheet is fine."],
-  ["See it.", "We make a first version you can press and use."],
-  ["Try it.", "Use it in your real business first. We fix what gets in the way."],
-  ["Go live.", "We launch it with you. Then we look after it, with support day and night."],
-];
-
-const team = [
-  {
-    portrait: "rana-ahmad",
-    name: "Rana Ahmad",
-    role: "Co-founder and CEO",
-    bio: "Rana leads the studio. He works with you to decide what the project needs to achieve and what can wait.",
-  },
-  {
-    portrait: "shah",
-    name: "Shah Abdur Rehman",
-    role: "Co-founder and COO",
-    bio: "Shah builds the websites, apps and software. You can show him how you work and try the first version with him.",
-  },
-  {
-    portrait: "ali-haider",
-    name: "Ali Haider",
-    role: "Sales and business development",
-    bio: "Ali talks through your ideas with you. He helps you choose where to start, even if all you have is a list of questions.",
-  },
-];
+import { steps, team } from "@/data/studio-facts";
 
 function Process() {
   return (

@@ -55,16 +55,16 @@ def test_default_gate_and_admin_auth_preserve_main_agent(client):
     assert config.accent == 'cardiff'
 
 
-@pytest.mark.parametrize('niche', ['garage-doors', 'salons', 'heating-plumbing'])
+@pytest.mark.parametrize('niche', ['garage-doors', 'salons', 'heating-plumbing', 'roofers'])
 def test_validated_profiles_pin_current_voice_and_own_scope(client, monkeypatch, niche):
     credentials = start(client, monkeypatch, niche)
     cid = credentials['conversation_id']
     config = settings.for_conversation(cid)
     assert config.voice == 'Sulafat'
-    assert config.model == 'gemini-3.8-live'
+    assert config.model == 'gemini-4-live'
     assert config.accent == 'british'
     assert config.company_name == demos.PROFILES[niche][0]
-    assert config.opener == f'{config.company_name}, how can I help?'
+    assert config.opener == ''
     prompt = system_prompt({}, agent_config=config, demo=True)
     assert 'natural, contemporary British English' in prompt
     assert 'NO live calendar' in prompt
@@ -95,12 +95,12 @@ def test_live_calendar_and_lead_tools_never_available_to_demo(client, monkeypatc
     monkeypatch.setenv('CAL_EVENT_TYPE_ID', '123')
     tools, live_booking = registered_tools(cid)
     assert not live_booking
-    assert [item.name for item in tools.standard_tools] == ['complete_sample_appointment']
+    assert [item.name for item in tools.standard_tools] == ['complete_sample_appointment', 'request_end_call']
     assert calendar_tools_from_env(cid) is None
     main_tools, main_booking = registered_tools()
     assert main_booking
     assert {item.name for item in main_tools.standard_tools} == {
-        'record_lead_qualification', 'check_appointment_availability', 'create_appointment'}
+        'record_lead_qualification', 'request_end_call', 'check_appointment_availability', 'create_appointment'}
     store.add_message(cid, 'user', 'I want a sample survey')
     store.record_qualification(cid, {'qualified': True})
     store.record_calendar_progress(cid, 'booking_started')
@@ -297,3 +297,36 @@ def test_pakistani_salon_pins_language_and_isolates_booking(client, monkeypatch)
     assert 'جمعہ' in preview['text'] and preview['delivery'] == 'not_sent'
     main = client.post('/session', headers=AUTH, json={}).json()
     assert settings.for_conversation(main['conversation_id']).accent == 'cardiff'
+
+
+@pytest.mark.parametrize('key', list(demos.PROFILES))
+def test_each_demo_has_own_role_and_shared_call_controls(client, monkeypatch, key):
+    cid = start(client, monkeypatch, key)['conversation_id']
+    config = settings.for_conversation(cid)
+    prompt = system_prompt({}, agent_config=config, demo=True)
+    assert config.company_name in prompt or config.pronunciation in prompt
+    assert 'request_end_call' in prompt and 'latest correction wins' in prompt
+    assert 'STUDIO REFERENCE' not in prompt and 'record_lead_qualification' not in prompt
+    tools, booking = registered_tools(cid)
+    assert not booking
+    names = {t.name for t in tools.standard_tools}
+    assert 'request_end_call' in names
+    assert ('complete_sample_appointment' in names) == (key != demos.SKY_PROFILE)
+    assert not names.intersection({'record_lead_qualification', 'create_appointment'})
+
+
+def test_roofing_sample_requires_summary_and_confirmation(client, monkeypatch):
+    cid = start(client, monkeypatch, 'roofers')['conversation_id']
+    config = settings.for_conversation(cid)
+    prompt = system_prompt({}, agent_config=config, demo=True)
+    assert 'Rowan Roofing' in prompt and 'falling debris' in prompt and 'Never suggest operating switches' in prompt
+    details = {**DETAILS, 'service': 'roof leak assessment'}
+    with pytest.raises(ValueError):
+        demos.complete(cid, details)
+    details['request_details'] = 'Dry now, damp upstairs after rain. Two storeys, SW12, side access.'
+    with pytest.raises(ValueError):
+        demos.complete(cid, {**details, 'confirmed': False})
+    assert demos.complete(cid, details)['sample_only']
+    preview = demos.email_preview(cid)
+    assert details['request_details'] in preview['text']
+    assert 'Rowan Roofing' in preview['text'] and 'salon' not in preview['text']

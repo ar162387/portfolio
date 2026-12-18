@@ -247,12 +247,12 @@ def test_voice_recovery_restores_history_without_replaying_last_turn(monkeypatch
     monkeypatch.setattr(server, "conversation_messages", Mock(return_value=history))
     monkeypatch.setattr(server, "greeting_available", Mock(return_value=False))
     monkeypatch.setattr(server, "run_bot", bot)
-    monkeypatch.setenv("GEMINI_LIVE_MODEL", "gemini-3.8-live")
+    monkeypatch.setenv("GEMINI_LIVE_MODEL", "gemini-4-live")
     offer = server.Offer(**{**OFFER, "recovery_attempt": 1, "greet": False})
 
     asyncio.run(server.serve_session(connection, offer))
 
-    assert bot.await_args.kwargs["model"] == "gemini-3.8-live"
+    assert bot.await_args.kwargs["model"] == "gemini-4-live"
     assert bot.await_args.kwargs["history"] == history
     assert bot.await_args.kwargs["resume"] is False
     assert bot.await_args.kwargs["greet"] is False
@@ -444,11 +444,11 @@ def test_pipeline_uses_installed_api(client):
 def test_sales_prompt_is_scoped_and_truthful():
     prompt = system_prompt(OFFER["studio_knowledge"])
     assert "friendly, professional website receptionist" in prompt
-    assert "two offers" in prompt
-    assert "Do not volunteer that you are an AI" in prompt
-    assert "If directly asked whether you" in prompt
-    assert "are a bot, AI, or human" in prompt
-    assert "trivia, news, politics" in prompt.replace("\n", " ")
+    assert "two offers" not in prompt
+    assert "AI receptionist" in prompt
+    assert "Never pretend to be human" in prompt
+    assert "request_end_call" in prompt
+    assert "A little small talk" in prompt
     assert "NO booking" in prompt
 
 
@@ -522,7 +522,7 @@ def test_opening_is_claimed_at_ready_and_never_repeated_after_recovery(client):
         worker.queue_frames.assert_awaited_once()
         worker.rtvi.send_server_message.assert_awaited_once_with({'type': 'voice-opening', 'committed': True})
         frame = worker.queue_frames.await_args.args[0][0]
-        assert 'exact opening' in frame.context.get_messages()[-1]['content']
+        assert 'name' in frame.context.get_messages()[-1]['content']
         assert not greeting_available(conversation_id, True)
         recovered = create_worker(connection, OFFER['studio_knowledge'], greet=True, conversation_id=conversation_id)
         recovered.queue_frames = AsyncMock()

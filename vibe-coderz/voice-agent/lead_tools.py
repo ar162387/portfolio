@@ -19,13 +19,13 @@ def qualification_tool(conversation_id: str | None) -> FunctionSchema:
     return FunctionSchema(
         name="record_lead_qualification",
         description=(
-            "Privately update the visitor's lead record after learning their business need. "
-            "Call again when the qualification becomes clearer."
+            "Only for an actual project enquiry with credible intent. Skip jokes and casual browsing. "
+            "Update only when material project details change."
         ),
         properties={
             "offer_interest": {
                 "type": "string",
-                "enum": ["voice_agent", "custom_crm", "both", "unclear"],
+                "enum": ["voice_agent", "custom_crm", "websites", "apps", "automation", "both", "unclear"],
             },
             "company_type": {"type": "string", "description": "Their business type, or empty if unknown."},
             "need_summary": {"type": "string", "description": "A concise factual summary of the problem and desired outcome."},
@@ -38,4 +38,23 @@ def qualification_tool(conversation_id: str | None) -> FunctionSchema:
             "qualified", "qualification_reason",
         ],
         handler=record,
+    )
+
+
+def end_call_tool(on_end_call) -> FunctionSchema:
+    async def request_end(call: FunctionCallParams):
+        if on_end_call is None:
+            await call.result_callback({"status": "unavailable"})
+            return
+        await on_end_call()
+        await call.result_callback({"status": "pending", "next": "Say a brief goodbye now."})
+
+    return FunctionSchema(
+        name="request_end_call",
+        description=(
+            "Only when the caller clearly wants to leave. Call once before speaking the farewell. "
+            "Never for thanks alone, hypothetical or quoted farewells, or if they still need help. "
+            "Playback must finish before the client disconnects."
+        ),
+        properties={}, required=[], handler=request_end,
     )

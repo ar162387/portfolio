@@ -20,7 +20,7 @@ def database(tmp_path, monkeypatch):
     engine = create_engine(f'sqlite:///{tmp_path}/settings.db', connect_args={'check_same_thread': False})
     monkeypatch.setattr(store, 'engine', engine)
     monkeypatch.setattr(store, 'SessionLocal', sessionmaker(engine, expire_on_commit=False))
-    monkeypatch.setenv('GEMINI_LIVE_MODEL', 'gemini-3.8-live')
+    monkeypatch.setenv('GEMINI_LIVE_MODEL', 'gemini-4-live')
     monkeypatch.setenv('GEMINI_VOICE', 'Sulafat')
     store.initialize()
     settings.initialize_settings()
@@ -62,7 +62,7 @@ def test_concurrent_edit_rejected_without_lost_update(database):
 
 @pytest.mark.parametrize('payload', [
     {'voice': 'not-a-voice'}, {'model': 'not-a-model'}, {'accent': 'custom'},
-    {'opener': '{{secret}}'}, {'api_key': 'secret'}, {'opener': ' '},
+    {'opener': '{{secret}}'}, {'api_key': 'secret'}, {'opener': 'a' * 1201},
     {'schema_version': 2}, {'business_facts': 'x' * 5001},
 ])
 def test_invalid_templates_rejected(payload):
@@ -116,3 +116,22 @@ def test_admin_save_validation_preview_and_audition(database, monkeypatch):
         assert client.post('/dashboard/agent-audition', headers=headers, json={'config': config}).status_code == 200
         assert audition.call_args.args[0].voice == 'Kore'
         assert client.post('/dashboard/agent', headers=headers, json={**payload, 'config': {**config, 'voice': 'invalid'}}).status_code == 422
+
+
+def test_legacy_model_resolves_across_saved_settings_and_reconnect(database, monkeypatch):
+    legacy = 'gemini-3.8-live'
+    monkeypatch.setenv('GEMINI_LIVE_MODEL', legacy)
+    monkeypatch.setenv('AGENT_ALLOWED_MODELS', legacy + ',gemini-4-live')
+    payload = json.dumps({ 'model': legacy, 'voice': 'Orus', 'opener': 'Welcome!' })
+    with store.SessionLocal() as db:
+        row = db.get(settings.AgentSettings, 1)
+        row.draft = row.published = payload
+        db.add(settings.ConversationConfig(conversation_id='existing', config=payload))
+        db.commit()
+    assert settings.models() == ['gemini-4-live']
+    state = settings.state()
+    assert state['draft']['model'] == state['published']['model'] == 'gemini-4-live'
+    for key in ('existing', 'new'):
+        config = settings.for_conversation(key)
+        assert config.model == 'gemini-4-live'
+        assert (config.voice, config.opener) == ('Orus', 'Welcome!')

@@ -33,7 +33,7 @@ export function DemoControls() {
     </div>
     <p>Off stops new niche calls, invalidates earlier demo sessions, ends active demo calls and blocks sample email requests. Your homepage sales assistant keeps running.</p>
     <p>Sample email: {state?.email_ready && state.email_sending_enabled ? "Resend configured and sending approved" : "Sending disabled or awaiting verified Resend sender configuration"}.</p>
-    <p><Link href="/garage-doors">Garage doors</Link> · <Link href="/salons">Salons</Link> · <Link href="/heating-plumbing">Heating and plumbing</Link></p>
+    <p><Link href="/roofers">Roofers</Link> · <Link href="/garage-doors">Garage doors</Link> · <Link href="/salons">Salons</Link> · <Link href="/heating-plumbing">Heating and plumbing</Link></p>
     {state && !state.enabled && <button className={styles.signOut} disabled={busy || !state.allowed} onClick={() => void toggle(true)}>Enable niche demos</button>}
     {state && !state.allowed && <p>The server release gate is off. The operator must allow demos before enabling them here.</p>}
     {error && <p className={styles.formError} role="alert">{error}</p>}

@@ -28,7 +28,8 @@ export default async function NicheDemoPage({ params }: { params: Promise<{ nich
     <h1>{demo.title}</h1>
     <p>You are a customer calling <strong>{demo.business}.</strong> {demo.suggestion}</p>
     <VoiceAssistant niche={niche} inline />
-    <p>Agree a time and you see the message the owner gets.</p>
+    {niche === "roofers" && <p>Use a made-up name and postcode. This demo cannot send a roofer or arrange emergency help.</p>}
+    <p>Confirm a sample visit request to see the note prepared for the owner.</p>
     <p className="niche-demo-note">Google Gemini handles the call. We save the text. Nothing is booked. <Link href="/privacy">Privacy</Link></p>
   </section></div>;
 }

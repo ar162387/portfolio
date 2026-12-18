@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { groups, steps, team } from "@/data/studio-facts";
+import { offers } from "@/data/offer";
+import { projects } from "@/data/portfolio";
 import { services, studio } from "@/data/studio";
 import { isNicheKey } from "@/lib/niche-demos";
 
@@ -7,7 +10,17 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 40;
 
 const unavailable = () => NextResponse.json({ error: "Voice is temporarily unavailable." }, { status: 503 });
-const salesServiceSlugs = new Set(["voice-agents", "custom-software"]);
+// Use the same published offers and visible work as the website. Never trust client facts.
+const studioServices = offers.map(({ name, slug, points, works }) => {
+  const service = services.find((entry) => entry.slug === slug);
+  const examples = projects.filter(({ id }) => works.includes(id))
+    .map(({ name, line }) => `${name}: ${line}`);
+  return {
+    name,
+    detail: [...points, service?.detail].filter(Boolean).join(" "),
+    fit: [service?.fit, ...examples].filter(Boolean).join(" "),
+  };
+});
 
 async function forward(request: NextRequest) {
   const backend = process.env.VOICE_AGENT_URL;
@@ -49,19 +62,24 @@ async function forward(request: NextRequest) {
         recovery_attempt: payload.requestData?.recovery_attempt === 1 ? 1 : 0,
         channel: ["voice", "push_to_talk", "text"].includes(payload.requestData?.channel)
           ? payload.requestData.channel : "voice",
-        studio_knowledge: {
+        studio_knowledge: payload.requestData?.niche ? { name: studio.name, email: studio.email, services: [] } : {
           name: studio.name,
           email: studio.email,
-          services: services
-            .filter(({ slug }) => salesServiceSlugs.has(slug))
-            .map(({ name, detail, fit }) => ({ name, detail, fit })),
+          services: studioServices,
+          reference: JSON.stringify({
+            locations: ["Central London, UK", "Wapda Town, Lahore, Pakistan"],
+            founderEmail: "founder@vibecoderzz.com",
+            team: team.map(({ name, role }) => ({ name, role })),
+            process: steps.map(([, description]) => description),
+            faq: groups,
+          }),
         },
       } : { pc_id: payload.pc_id, candidates: payload.candidates });
     }
     const response = await fetch(new URL(request.method === "GET" ? "health" : "api/offer", `${backend.replace(/\/$/, "")}/`), {
       method: request.method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body, cache: "no-store", signal: AbortSignal.timeout(request.method === "GET" ? 4000 : 30000),
+      body, cache: "no-store", signal: AbortSignal.any([request.signal, AbortSignal.timeout(request.method === "GET" ? 4000 : 12000)]),
     });
     if (!response.ok) {
       console.error("Voice signaling backend rejected request", { method: request.method, status: response.status });

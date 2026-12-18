@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { Mic, MicOff, Phone, PhoneOff, Send, Volume2, VolumeX, X } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, Send, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
 import type { PipecatClient } from "@pipecat-ai/client-js";
 import styles from "./voice-assistant.module.css";
 import { VoiceBars } from "./VoiceBars";
@@ -150,6 +150,9 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
   const pendingRequests = useRef(new Set<AbortController>());
   const autoClosing = useRef(false);
   const farewellPlayed = useRef(false);
+  const utterance = useRef("");
+  const farewellPending = useRef<"tool" | "transcript" | null>(null);
+  const farewellTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bookingComplete = useRef(false);
   const bookingConfirmationStarted = useRef(false);
   const [mode, setMode] = useState<Mode>("talk");
@@ -213,7 +216,27 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
   const { startRingback, stopRingback } = useCallRingback();
   const active = ["listening", "speaking", "processing", "responding", "recovering"].includes(status);
 
-  function clearVoiceTimers() {
+  const cancelFarewell = useCallback(() => {
+    farewellPending.current = null;
+    if (farewellTimer.current) clearTimeout(farewellTimer.current);
+    farewellTimer.current = null;
+  }, []);
+
+  function expectFarewell(source: "tool" | "transcript") {
+    if (bookingComplete.current || autoClosing.current) return;
+    if (farewellPending.current) {
+      if (source === "tool") farewellPending.current = source;
+      return;
+    }
+    farewellPending.current = source;
+    // Bound a missing provider turn without using the idle-timeout recording.
+    farewellTimer.current = setTimeout(() => {
+      if (farewellPending.current && !assistantSpeaking.current) void end("caller_goodbye");
+    }, 15_000);
+  }
+
+  const clearVoiceTimers = useCallback(() => {
+    cancelFarewell();
     if (idleTimer.current) clearTimeout(idleTimer.current);
     if (sessionTimer.current) clearTimeout(sessionTimer.current);
     if (sessionWarningTimer.current) clearTimeout(sessionWarningTimer.current);
@@ -222,7 +245,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
     if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
     idleTimer.current = null; sessionTimer.current = null; sessionWarningTimer.current = null; shutdownTimer.current = null;
     delayTimer.current = null; recoveryTimer.current = null;
-  }
+  }, [cancelFarewell]);
 
   function clearResponseTimers() {
     if (idleTimer.current) clearTimeout(idleTimer.current);
@@ -284,7 +307,13 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
     voiceRecoveryAttempt.current = 0;
     typedTurn.current = null;
     setStatus("listening");
-    if (bookingComplete.current && bookingConfirmationStarted.current) {
+    if (farewellPending.current && !bookingComplete.current) {
+      // Both generation and audible playback have finished. Leave a beat for "actually...".
+      if (farewellTimer.current) clearTimeout(farewellTimer.current);
+      farewellTimer.current = setTimeout(() => {
+        if (farewellPending.current && !assistantSpeaking.current) void end("caller_goodbye");
+      }, 1200);
+    } else if (bookingComplete.current && bookingConfirmationStarted.current) {
       clearVoiceTimers();
       shutdownTimer.current = setTimeout(() => { void end("booking_completed"); }, 600);
     } else if (!bookingComplete.current) armIdleTimer();
@@ -307,6 +336,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
     assistantSpeaking.current = false;
     for (const controller of pendingRequests.current) controller.abort();
     pendingRequests.current.clear();
+    cancelFarewell();
     if (preserveSession) clearResponseTimers(); else clearVoiceTimers();
     autoClosing.current = false;
     if (!preserveSession) typedTurn.current = null;
@@ -330,20 +360,22 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
     await closing.current;
   }
 
+  const notifyEnd = useCallback((reason: string) => {
+    if (!conversationId.current || !sessionToken.current) return;
+    const body = JSON.stringify({ conversationId: conversationId.current, sessionToken: sessionToken.current, reason });
+    // Capture credentials before tearing down media, even on navigation or a trade switch.
+    void fetch("/api/voice/session/end", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true,
+    }).catch(() => {});
+    conversationId.current = ""; sessionToken.current = "";
+  }, []);
+
   async function end(reason = "client_ended") {
     stopRingback();
     persistAssistantTurn(true);
     setEndedBy(reason);
     setStatus("ended"); setInterim(""); setSpeechPending(null); setHolding(false); setMuted(false); setNeedsPlayback(false);
-    if (conversationId.current && sessionToken.current) {
-      void fetch("/api/voice/session/end", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          conversationId: conversationId.current, sessionToken: sessionToken.current, reason,
-        }), keepalive: true,
-      }).catch(() => {});
-    }
-    conversationId.current = ""; sessionToken.current = "";
+    notifyEnd(reason);
     openingPending.current = true;
     recoveryMic.current = null;
     sessionIceServers.current = [];
@@ -361,9 +393,20 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
       current?.enableMic(false);
       setHolding(false); setMuted(true);
     };
+    const leavePage = () => {
+      notifyEnd("page_closed");
+      generation.current += 1;
+      clearVoiceTimers();
+      responseWatchdog.current?.stop();
+      client.current?.tracks().local.audio?.stop();
+      void cleanup.current?.();
+    };
+    window.addEventListener("pagehide", leavePage);
     window.addEventListener("blur", pauseHold);
     document.addEventListener("visibilitychange", pauseHold);
     return () => {
+      window.removeEventListener("pagehide", leavePage);
+      notifyEnd("widget_closed");
       window.removeEventListener("blur", pauseHold);
       document.removeEventListener("visibilitychange", pauseHold);
       generation.current += 1;
@@ -376,13 +419,19 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
       current?.tracks().local.audio?.stop();
       void cleanup.current?.();
     };
-  }, []);
+  }, [clearVoiceTimers, notifyEnd]);
 
   useEffect(() => {
     transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "instant" });
   }, [messages, interim]);
 
   function appendUser(text: string, mergeSpeech = false, typed = false) {
+    // Recover a missed function call only for a complete, unambiguous sign-off.
+    utterance.current = (mergeSpeech ? utterance.current + " " + text : text).trim();
+    const words = utterance.current.toLowerCase().replace(/[،,.!۔！]+/g, " ").replace(/\s+/g, " ").trim();
+    if (/^(?:(?:ok(?:ay)?|thanks|thank you|alright|cheers|right|then|well|جی|شکریہ|شكرا|طيب) )*(?:good[ -]?bye|bye(?: bye)?|(?:please )?(?:hang up|end (?:the|this) call)|خدا حافظ|اللہ حافظ|مع السلامة|في أمان الله|في امان الله)(?: (?:now|then|thanks|thank you|take care|please))?$/.test(words)) {
+      expectFarewell("transcript");
+    } else if (text.trim() && farewellPending.current === "transcript") cancelFarewell();
     const id = ++messageId.current;
     const previousWasTyped = lastUserWasTyped.current;
     lastUserWasTyped.current = typed;
@@ -466,6 +515,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
   }
 
   async function sendText(text: string) {
+    cancelFarewell();
     const attempt = generation.current;
     clearResponseTimers();
     if (!client.current || !conversationId.current || !sessionToken.current) {
@@ -573,6 +623,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
     setInterim(""); setSpeechPending(null);
     setMuted(!wantedMic.current); setHolding(false); setNeedsPlayback(false);
     assistantGenerated.current = false;
+    utterance.current = "";
     replyId.current = null;
     autoClosing.current = false; farewellPlayed.current = false; bookingComplete.current = false;
     bookingConfirmationStarted.current = false;
@@ -583,24 +634,24 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
       await closing.current;
       if (!isCurrent()) return;
       if (!window.isSecureContext) throw new Error("Voice needs HTTPS or localhost.");
-      const voiceConfig = await createSession(startMode === "talk" ? "voice" : "push_to_talk", attempt);
-      const [{ PipecatClient }, { ReliableSmallWebRTCTransport }, { default: Daily }] = await Promise.all([
+      const [voiceConfig, { PipecatClient }, { ReliableSmallWebRTCTransport }, { default: Daily }] = await Promise.all([
+        createSession(startMode === "talk" ? "voice" : "push_to_talk", attempt),
         import("@pipecat-ai/client-js"), import("@/lib/reliable-small-webrtc"), import("@daily-co/daily-js"),
       ]);
       if (!isCurrent()) return;
+      // Start signaling immediately. Pipecat queues trickled candidates until the answer.
+      // On recovery, include the relay in the offer for networks that block direct media.
+      const relayOnly = recoveryAttempt > 0 || new URLSearchParams(window.location.search).get("voiceRelay") === "1";
       const transport = new ReliableSmallWebRTCTransport({
         iceServers: voiceConfig.iceServers || [],
-        waitForICEGathering: true,
-        relayOnly: recoveryAttempt > 0 || new URLSearchParams(window.location.search).get("voiceRelay") === "1",
+        waitForICEGathering: relayOnly,
+        relayOnly,
       });
       responseWatchdog.current = new VoiceSessionWatchdog(() => {
         if (isCurrent()) void recoverVoice("The reply stopped arriving. Reconnecting… Please repeat your last message once connected.");
       });
       const statsTransport: StatsTransport = transport;
       const pc = new PipecatClient({
-        // Include the TURN relay candidate in the initial offer. The hosted
-        // backend can then connect even when a visitor's direct candidate is
-        // unreachable, without relying on a later trickle-ICE PATCH.
         transport,
         enableMic: true, enableCam: false,
         callbacks: {
@@ -641,6 +692,8 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
           },
           onUserStartedSpeaking: () => {
             if (!isCurrent()) return;
+            cancelFarewell();
+            utterance.current = "";
             clearResponseTimers();
             responseWatchdog.current?.stop();
             persistAssistantTurn(true);
@@ -701,6 +754,10 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
             if (isCurrent() && level > 0.001 && assistantSpeaking.current) responseWatchdog.current?.progress();
           },
           onLLMFunctionCallStopped: (data) => {
+            if (isCurrent() && data.function_name === "request_end_call" && !data.cancelled) {
+              expectFarewell("tool");
+              return;
+            }
             if (isCurrent() && niche && data.function_name === "complete_sample_appointment" && !data.cancelled) {
               void loadSampleEmail();
               return;
@@ -715,6 +772,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
           onDisconnected: () => {
             // During negotiation, connect() owns error classification and retry.
             if (!isCurrent() || !connected) return;
+            if (farewellPending.current) { void end("caller_goodbye"); return; }
             persistAssistantTurn(true);
             clearTimeout(timeout);
             void reportConnection("disconnected", statsTransport);
@@ -737,6 +795,10 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
           },
           onServerMessage: (message) => {
             if (!isCurrent() || !message || typeof message !== "object") return;
+            if (message.type === "farewell-pending") {
+              expectFarewell("tool");
+              return;
+            }
             if (message.type === "demo-complete" && niche) {
               void loadSampleEmail();
               return;
@@ -832,12 +894,12 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
         if (!isCurrent()) return;
         if (recoveryAttempt) void failVoice("Voice could not reconnect in time. Your conversation is kept here. Try Reconnect.");
         else void recoverVoice("Voice could not connect in time. Trying the relay connection…");
-      }, 45_000);
+      }, recoveryAttempt ? 20_000 : 14_000);
       connectTimer.current = timeout;
       recoveryTimer.current = setTimeout(() => {
         if (isCurrent()) setError("Connecting is taking longer than usual…");
       }, 10000);
-      await pc.connect({ webrtcRequestParams: { endpoint: "/api/voice", timeout: 32_000, requestData: {
+      await pc.connect({ webrtcRequestParams: { endpoint: "/api/voice", timeout: recoveryAttempt ? 15_000 : 10_000, requestData: {
         greet: openingPending.current,
         channel: startMode === "talk" ? "voice" : "push_to_talk",
         conversation_id: conversationId.current,
@@ -902,6 +964,9 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
     launcher.current?.focus();
   }
   function askToStart() {
+    // Fetch code while the visitor reads consent. No mic access or session until acceptance.
+    void Promise.all([import("@pipecat-ai/client-js"), import("@/lib/reliable-small-webrtc"),
+      import("@daily-co/daily-js")]).catch(() => {});
     if (!client.current && !startInProgress.current && !voiceRecoveryInProgress.current) setAsking(true);
   }
   function accept() {
@@ -933,38 +998,38 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
   const statusLabel = status === "recovering" && openingPending.current
     ? "Retrying the voice connection…"
     : status === "listening"
-    ? mode === "hold" && !holding ? "Hold the button to speak or type below" : muted ? "Microphone muted — you can still type" : labels[status]
+    ? mode === "hold" && !holding ? "Hold to talk, or type" : muted ? "Mic off. You can type." : labels[status]
     : labels[status];
 
   const inCall = active || status === "connecting";
+  const talking = active || messages.length > 0 || !!interim;
   const notice = inline ? null : needsPlayback && inCall
     ? { title: "Your browser muted the call", text: "Turn the sound on to hear our AI.", button: "Turn sound on" }
     : callNotice({ status, problem, reached, back, endedBy });
 
   return (
     <>
-      {inline && <dialog open className={`${styles.dialog} ${styles.inlineDialog} ${compact ? styles.compactDialog : ""}`} aria-labelledby={`${uid}-title`}>
+      {inline && <dialog open data-talking={talking || undefined} data-call={inCall || talking || undefined} className={`${styles.dialog} ${styles.inlineDialog} ${compact ? styles.compactDialog : ""}`} aria-labelledby={`${uid}-title`}>
         <header className={styles.header}><h2 id={`${uid}-title`}>{title ?? (niche ? "AI receptionist" : "AI assistant")}</h2><div className={styles.headerActions}>{active && <button className={styles.sound} aria-label={sound ? "Mute representative audio" : "Enable representative audio"} aria-pressed={!sound} onClick={() => setSound(!sound)}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}</div></header>
-        <div className={styles.callVisual} data-state={status}>
+        <div className={styles.bar}><div className={styles.callVisual} data-state={status}>
           <div className={styles.waveform} aria-hidden="true">{Array.from({ length: 27 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s`, height: `${12 + (1 - Math.abs(i - 13) / 13) * 34}px` }} />)}</div>
           <p role="status">{status === "idle" ? prompt ?? (niche ? "You are the customer. Type, or press Start talking." : "Ask a question, or press Start talking.") : statusLabel}</p>
         </div>
-        {(active || status === "connecting") && <div className={styles.modes} role="group" aria-label="Conversation input">
+        {active && <div className={styles.modes} role="group" aria-label="Conversation input">
           <button aria-pressed={mode === "talk"} disabled={autoClosing.current || status === "connecting" || status === "recovering"} onClick={() => switchMode("talk")}><Mic size={15} /> Open mic</button>
           <button aria-pressed={mode === "hold"} disabled={autoClosing.current || status === "connecting" || status === "recovering"} onClick={() => switchMode("hold")}><MicOff size={15} /> Push to talk</button>
-        </div>}
-        {(active || messages.length > 0 || interim) && <div className={styles.transcript} ref={transcript} role="log" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">
+        </div>}</div>
+        {talking && <div className={styles.transcript} ref={transcript} role="log" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">
           {!messages.length && !interim ? <div className={styles.empty}><p>You’re connected. Say hello or type below.</p></div> : messages.map((message) => <div className={styles.message} data-role={message.role} key={message.id}><span>{message.role === "user" ? "You" : niche ? "Receptionist" : "AI assistant"}<time>{message.time}</time></span><p dir="auto">{message.role === "assistant" ? <><span className={styles.spoken}>{message.text.slice(0, message.spoken)}</span><span className={styles.pending}>{message.text.slice(message.spoken)}</span></> : message.text}</p>{message.interrupted && <small>Reply interrupted by the connection.</small>}</div>)}
           {(interim || speechPending) && <div className={styles.message} data-role="user"><span>You · {speechPending === "transcribing" ? "writing it down" : "speaking"}</span><p>{interim || (speechPending === "transcribing" ? "Transcribing…" : "Listening…")}</p></div>}
         </div>}
         {error && <p className={styles.error} role="alert">{status === "error" && /unavailable|switched off/.test(error) ? <>Our AI is resting. <a href="https://wa.me/447459137977">Message us on WhatsApp</a> and a person will answer.</> : error}</p>}
-        {niche && sampleEmail && <div className={styles.appointmentShortcut}><button onClick={() => setAppointmentOpen(true)}>View appointment</button></div>}
+        {niche && sampleEmail && <div className={styles.appointmentShortcut}><button onClick={() => setAppointmentOpen(true)}>{niche === "roofers" ? "View visit request" : "View appointment"}</button></div>}
         {niche && emailMessage && !appointmentOpen && <p className={styles.error} role="status">{emailMessage}</p>}
         {needsPlayback && <button className={styles.playback} onClick={() => { void audio.current?.play().then(() => setNeedsPlayback(false)).catch(() => {}); }}><Volume2 size={16} /> Tap to hear the assistant</button>}
         {(status === "idle" || (active && status !== "recovering")) && <form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor={`${uid}-message`}>Your message</label><input id={`${uid}-message`} disabled={autoClosing.current} value={draft} maxLength={2000} onChange={(event) => setDraft(event.target.value)} placeholder={active ? "Type a message…" : niche ? "Type as the customer…" : "Type your question…"} autoComplete="off" /><button aria-label="Send message" disabled={autoClosing.current || !draft.trim() || sending} type="submit"><Send size={18} /></button></form>}
-        {active && <details className={styles.devices}><summary>Microphone settings</summary><div><label htmlFor={`${uid}-mic`}>Microphone</label><select id={`${uid}-mic`} disabled={autoClosing.current || status === "recovering"} value={selectedMic} onChange={(event) => { setSelectedMic(event.target.value); client.current?.updateMic(event.target.value); }}><option value="">System default</option>{mics.filter((device) => device.deviceId).map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || "Microphone"}</option>)}</select></div></details>}
         <div className={styles.controls}>
-          {active ? <>{mode === "talk" && <button className={styles.mute} disabled={autoClosing.current || status === "recovering"} aria-pressed={muted} onClick={() => mic(muted)}>{muted ? <MicOff size={18} /> : <Mic size={18} />}{muted ? "Unmute mic" : "Mute mic"}</button>}{mode === "hold" && <button className={styles.hold} disabled={autoClosing.current || status === "recovering"} aria-pressed={holding} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(true); }} onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onLostPointerCapture={() => hold(false)} onBlur={() => hold(false)} onKeyDown={(event) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); hold(true); } }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); hold(false); } }}><Mic size={18} />{holding ? "Listening…" : "Hold to talk"}</button>}<button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} /> End</button></> : status === "connecting" ? <button className={styles.start} onClick={() => void end("connection_cancelled")}>Cancel connection</button> : <><button className={styles.start} onClick={() => void (conversationId.current ? reconnect() : start())}><Mic size={18} />{conversationId.current ? "Reconnect" : "Start talking"}</button>{conversationId.current && <button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} />End</button>}</>}
+          {active ? <>{mode === "talk" && <button className={styles.mute} disabled={autoClosing.current || status === "recovering"} aria-pressed={muted} onClick={() => mic(muted)}>{muted ? <MicOff size={18} /> : <Mic size={18} />}{muted ? "Unmute mic" : "Mute mic"}</button>}{mode === "hold" && <button className={styles.hold} disabled={autoClosing.current || status === "recovering"} aria-pressed={holding} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(true); }} onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onLostPointerCapture={() => hold(false)} onBlur={() => hold(false)} onKeyDown={(event) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); hold(true); } }} onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); hold(false); } }}><Mic size={18} />{holding ? "Listening…" : "Hold to talk"}</button>}<details className={styles.devices}><summary aria-label="Microphone settings" title="Microphone settings"><SlidersHorizontal size={18} /></summary><div><label htmlFor={`${uid}-mic`}>Microphone</label><select id={`${uid}-mic`} disabled={autoClosing.current || status === "recovering"} value={selectedMic} onChange={(event) => { setSelectedMic(event.target.value); client.current?.updateMic(event.target.value); }}><option value="">System default</option>{mics.filter((device) => device.deviceId).map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || "Microphone"}</option>)}</select></div></details><button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} /> End</button></> : status === "connecting" ? <button className={styles.start} onClick={() => void end("connection_cancelled")}>Cancel connection</button> : <><button className={styles.start} onClick={() => void (conversationId.current ? reconnect() : start())}><Mic size={18} />{conversationId.current ? "Reconnect" : "Start talking"}</button>{conversationId.current && <button className={styles.end} onClick={() => void end("client_ended")}><PhoneOff size={18} />End</button>}</>}
         </div>
       </dialog>}
       <audio ref={audio} autoPlay playsInline muted={!sound} />
@@ -991,7 +1056,7 @@ export function VoiceAssistant({ niche, inline = false, compact = false, title, 
         </button>
       </div>}
       {niche && <dialog ref={appointmentDialog} className={styles.appointmentDialog} aria-labelledby="appointment-title" onCancel={() => setAppointmentOpen(false)} onClose={() => setAppointmentOpen(false)}>
-        <header className={styles.appointmentHeader}><h2 id="appointment-title">Appointment details</h2><button className={styles.iconButton} aria-label="Close appointment details" onClick={() => setAppointmentOpen(false)}><X size={20} /></button></header>
+        <header className={styles.appointmentHeader}><h2 id="appointment-title">{niche === "roofers" ? "Roofing visit request" : "Appointment details"}</h2><button className={styles.iconButton} aria-label="Close appointment details" onClick={() => setAppointmentOpen(false)}><X size={20} /></button></header>
         {sampleEmail && <div className={styles.appointmentBody}>
           <dl className={styles.appointmentFields}>{appointmentFields(sampleEmail.text).map(({ label, value }) => <div key={label}><dt>{label}</dt><dd dir="auto">{value}</dd></div>)}</dl>
           {sampleEmail.delivery === "not_sent" && sampleEmail.sending_available && <form className={styles.emailPreview} onSubmit={(event) => { event.preventDefault(); void loadSampleEmail(true); }}>

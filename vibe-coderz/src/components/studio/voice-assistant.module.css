@@ -22,8 +22,8 @@
 .callVisual[data-state="error"] .waveform i { opacity: .35; transform: scaleY(.18); }
 .modes { display: flex; gap: 4px; margin: 0 18px 14px; padding: 3px; background: #88888810; border: 1px solid var(--line); border-radius: 8px; flex-shrink: 0; }
 .modes button { display: flex; justify-content: center; align-items: center; flex: 1; gap: 6px; border: 0; background: transparent; padding: 8px 5px; min-height: 44px; font-size: 15px; border-radius: 5px; }
-.modes button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 1px 4px #20211e12; }
-.transcript { flex: 1 1 auto; min-height: 0; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-block: 1px solid var(--line); padding: 16px 18px 0; background: #88888806; }
+.modes button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.transcript { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-block: 1px solid var(--line); padding: 16px 18px 0; background: #88888806; }
 .empty p { margin: 0 0 16px; font-size: 16px; color: var(--muted); }
 .message { margin-bottom: 16px; max-width: 100%; }
 .message > span { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 650; color: var(--muted); }
@@ -39,11 +39,14 @@
 .composer input { min-width: 0; width: 100%; font-size: 16px; padding: 8px 0; border: 0; background: transparent; color: var(--ink); outline: 0; }
 .composer button { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); }
 .composer button:disabled { opacity: .55; }
-.devices { padding: 10px 18px 0; flex-shrink: 0; }
-.devices summary { display: flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--muted); cursor: pointer; width: fit-content; }
-.devices > div { display: flex; align-items: center; gap: 8px; padding-top: 7px; }
+.devices { position: relative; flex: none; }
+.devices summary { display: grid; place-items: center; width: 46px; height: 46px; border: 1.5px solid var(--ink); border-radius: 50%; cursor: pointer; list-style: none; }
+.devices summary::-webkit-details-marker { display: none; }
+.devices[open] summary { background: var(--ink); color: var(--paper); }
+.devices > div { position: absolute; z-index: 2; right: -60px; bottom: calc(100% + 10px); width: 270px; padding: 12px 14px 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--paper); box-shadow: 0 10px 30px #17161130; }
+.devices > div label { display: block; margin-bottom: 6px; }
 .devices label { font-size: 15px; color: var(--muted); }
-.devices select { min-width: 0; flex: 1; font-size: 16px; min-height: 44px; border: 1px solid var(--line); padding: 5px; background: transparent; border-radius: 6px; color: var(--ink); }
+.devices select { width: 100%; font-size: 16px; min-height: 44px; border: 1px solid var(--line); padding: 5px; background: transparent; border-radius: 6px; color: var(--ink); }
 .controls { display: flex; gap: 8px; padding: 14px 18px 18px; flex-shrink: 0; }
 .controls button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 9px 18px; border-radius: 40px; border: 1.5px solid var(--ink); font-size: 17px; font-weight: 650; }
 .start { width: 100%; background: var(--ink); color: var(--paper); }
@@ -58,9 +61,8 @@
 @keyframes invitationWave { 0%, 100% { transform: scaleY(.4); opacity: .6; } 50% { transform: scaleY(.78); opacity: .95; } }
 @keyframes connectionWave { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
 
-@media (max-height: 560px) { .header { padding-block: 8px; } .callVisual { padding: 10px 18px; gap: 5px; } .waveform { height: 30px; } .waveform i { max-height: 30px; } .modes { margin-bottom: 8px; } .controls { padding-top: 10px; padding-bottom: 12px; } .transcript { max-height: 150px; } }
+@media (max-height: 560px) { .header { padding-block: 8px; } .callVisual { padding: 10px 18px; gap: 5px; } .waveform { height: 30px; } .waveform i { max-height: 30px; } .modes { margin-bottom: 8px; } .controls { padding-top: 10px; padding-bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .callVisual .waveform i { animation: none !important; } }
-:global(html[data-theme="dark"]) .modes button[aria-pressed="true"] { background: var(--surface-raised); }
 :global(html[data-theme="dark"]) .error { color: #f1a18b; }
 :global(html[data-theme="dark"]) .devices select { color: var(--ink); background: var(--surface); }
 :global(html[data-theme="dark"]) .devices select option { color: var(--ink); background: var(--surface); }
@@ -101,8 +103,40 @@
 .compactDialog { max-width: none; margin: 14px 0 0; max-height: 520px; border-radius: 10px; }
 .compactDialog .header { display: none; }
 .compactDialog .callVisual { padding: 16px 16px 12px; }
-.compactDialog .modes { margin: 0 16px 12px; }
 .compactDialog .controls { padding: 10px 16px 16px; }
+
+/* On a call: one slim bar on top, one row of buttons below, and the conversation gets the rest. */
+.inlineDialog[data-call] { height: min(600px, 82svh); max-height: none; }
+.inlineDialog[data-call]:not([data-talking]) .bar { flex: 1; display: grid; align-content: center; }
+.inlineDialog[data-talking] .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; padding: 8px 10px 8px 16px; }
+.inlineDialog[data-talking] .callVisual { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; }
+.inlineDialog[data-talking] .callVisual p { font-size: 14px; line-height: 1.25; text-align: left; }
+.inlineDialog[data-talking] .waveform { flex: none; width: auto; height: 22px; gap: 2px; }
+.inlineDialog[data-talking] .waveform i { width: 3px; max-height: 20px; }
+.inlineDialog[data-talking] .waveform i:nth-child(-n+10), .inlineDialog[data-talking] .waveform i:nth-child(n+18) { display: none; }
+.inlineDialog[data-talking] .modes { flex: none; margin: 0; padding: 2px; border-radius: 30px; }
+.inlineDialog[data-talking] .modes button { flex: none; gap: 5px; min-height: 36px; padding: 4px 11px; font-size: 13.5px; white-space: nowrap; border-radius: 30px; }
+.inlineDialog[data-talking] .transcript { padding: 14px 16px 2px; background: none; }
+.inlineDialog[data-talking] .message { margin-bottom: 13px; }
+.inlineDialog[data-talking] .message p { margin-top: 2px; font-size: 16px; line-height: 1.42; }
+.inlineDialog[data-talking] .composer { margin: 10px 12px 0; padding: 3px 3px 3px 16px; }
+.inlineDialog[data-talking] .composer button { width: 40px; height: 40px; }
+.inlineDialog[data-talking] .controls { padding: 8px 12px 12px; }
+.inlineDialog[data-talking] .controls button { min-height: 46px; padding: 6px 16px; font-size: 16px; }
+@media (max-width: 480px) {
+  .inlineDialog[data-talking] .bar { padding: 8px 8px 8px 14px; gap: 8px; }
+  .inlineDialog[data-talking] :is(.waveform, .modes svg) { display: none; }
+  .inlineDialog[data-talking] .modes button { padding-inline: 9px; font-size: 13px; }
+  .inlineDialog[data-talking] .controls { gap: 6px; }
+  .inlineDialog[data-talking] .controls button { padding-inline: 10px; white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .inlineDialog[data-talking] .bar { flex-direction: column; align-items: stretch; padding-bottom: 8px; }
+  .inlineDialog[data-talking] .modes button { flex: 1; }
+  .inlineDialog[data-talking] .controls button svg { display: none; }
+}
+/* One call at a time: the floating button must not cover the End button. */
+:global(body:has(dialog[data-call])) .floating[data-state="ready"] { visibility: hidden; }
 
 /* The floating button. It rings until someone picks up. */
 .floating { --lift: 22px; position: fixed; right: 24px; bottom: calc(var(--lift) + env(safe-area-inset-bottom)); z-index: 50; }

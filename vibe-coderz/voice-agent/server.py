@@ -286,6 +286,7 @@ class Knowledge(BaseModel):
     name: str = Field(max_length=150)
     email: str = Field(max_length=254)
     services: list[Service] = Field(max_length=30)
+    reference: str = Field(default="", max_length=12000)
 
 
 class Offer(BaseModel):
@@ -914,7 +915,7 @@ async def generate_agent_audition(config):
                 speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=config.voice))),
             )) as session:
-                await session.send_client_content(turns=types.Content(role='user', parts=[types.Part(text='Begin with your configured opening.')]), turn_complete=True)
+                await session.send_realtime_input(text='Begin with your configured opening.')
                 size = 0
                 async for response in session.receive():
                     content = response.server_content

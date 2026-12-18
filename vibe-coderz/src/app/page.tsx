@@ -23,7 +23,7 @@ export default function Home(){
  <DiscoveryCallAutoOpen/>
  <Stage/>
  <Agents/>
- <section className="marks"><h2>Brands we’ve worked on</h2><Logos/></section>
+ <section className="marks"><h2>Brands we’ve worked with</h2><Logos/></section>
  <div className="sheet bands">
  {offers.map((s,i)=><Swipe key={s.slug} tiles={s.home.length} back={i%2===1}><section style={{'--tone':'var(--'+s.color+')'} as React.CSSProperties}>
  <header>

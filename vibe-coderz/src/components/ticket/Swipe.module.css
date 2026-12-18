@@ -3,7 +3,7 @@
 @media (max-width:699px) and (min-height:560px) and (prefers-reduced-motion:no-preference) {
   /* Room to scroll while the box stays still. */
   .track::after { content:""; display:block; height:calc((var(--tiles) - 1) * 70vw) }
-  /* Centred. A box taller than the screen shows its lower part, where the tiles are. */
-  .track > section { position:sticky; top:min(calc((100svh - var(--box,560px)) / 2), calc(100svh - var(--box,560px) - 16px)) }
+  /* Centred below the top bar. A box taller than the screen shows its lower part, where the tiles are. */
+  .track > section { position:sticky; top:min(calc((100svh - var(--box,560px) + 64px) / 2), calc(100svh - var(--box,560px) - 16px)) }
   .track ul { scroll-snap-type:none }
 }

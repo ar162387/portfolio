@@ -12,6 +12,7 @@ import {Mark} from "./Mark";
 import {Peek} from "./Peek";
 import {AskAi} from "./AskAi";
 import {Analytics} from "../studio/Analytics";
+import {industries} from "@/data/industries";
 import {isNicheKey} from "@/lib/niche-demos";
 
 const pages=[["Work","/work"],["Services","/services"],["About","/about"],["Questions","/questions"],["Contact","/#contact"]]
@@ -24,6 +25,7 @@ export function Frame({children}:{children:ReactNode}){
  return <div className="ticket-site">
  <Loader/>
  <header className={'mast '+(home?'over':'')}>
+ <span className="haze" aria-hidden><i/><i/><i/><i/><i/><i/></span>
  <Link className="signature" href="/" aria-label="Vibecoderzz home"><Mark/>Vibecoderzz</Link>
  <div><DiscoveryCallLink>Book a call</DiscoveryCallLink><button className="press" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}><span className="menu-word">Menu</span> <Menu size={20} aria-hidden/></button></div>
  </header>
@@ -34,7 +36,7 @@ export function Frame({children}:{children:ReactNode}){
  <main id="main">{children}</main>
  <footer className="tail sheet">
  <nav aria-label="Pages">{pages.map(([name,href])=><Link key={name} href={href}>{name}</Link>)}<DiscoveryCallLink>Book a call</DiscoveryCallLink></nav>
- <nav aria-label="AI receptionist by trade">AI receptionist for <Link href="/ai-receptionist/plumbing-heating">Plumbing and heating</Link><Link href="/ai-receptionist/garage-doors">Garage doors</Link><Link href="/ai-receptionist/salons">Salons</Link></nav>
+ <nav aria-label="AI receptionist by trade">AI receptionist for {industries.map(({slug,name})=><Link key={slug} href={"/ai-receptionist/"+slug}>{name}</Link>)}</nav>
  <div className="settings"><span>London · Lahore</span><Link href="/privacy">Privacy</Link><a href="#cookie-settings">Cookie settings</a><ThemeControl/></div>
  <strong>Vibecoderzz</strong><Peek/></footer>
  <VoiceAssistant/>

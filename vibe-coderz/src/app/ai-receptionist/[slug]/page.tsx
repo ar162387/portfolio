@@ -20,6 +20,11 @@ export default async function Page(props:Props){
  <div className="sheet"><Diagram kind={"routing-"+t.slug}/></div>
  <section className="sheet guide"><h2 className="title">What it asks</h2>
  <p>{t.asks}</p>
+ {t.slug === "roofers" && <>
+ <p>Try a second call for a flat roof replacement. The receptionist should ask about the property and access, then take a survey request for you to review.</p>
+ <p>This is a demonstration. Use made-up details. It cannot dispatch a roofer or arrange emergency help.</p>
+ <Link href="/roofers">Open the standalone roofing demo</Link>
+ </>}
  <details><summary>Will it give prices?</summary>Only the ones you approve.</details>
  <details><summary>What about emergencies?</summary>You decide what is urgent. It can flag urgent calls instead of booking a visit.</details>
  <details><summary>Will it use my calendar?</summary>It can suggest times where your calendar can connect. Otherwise, you confirm the request yourself.</details>

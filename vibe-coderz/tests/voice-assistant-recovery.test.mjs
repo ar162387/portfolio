@@ -38,6 +38,7 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
   const jsx = (type, props) => ({ type, props });
   const react = {
     useId: () => "test-assistant",
+    useCallback: (fn) => { const index = cursor++; return hooks[index] ??= fn; },
     useRef: (initial) => { const index = cursor++; return hooks[index] ??= { current: initial }; },
     useState: (initial) => { const index = cursor++; if (!(index in hooks)) hooks[index] = initial;
       return [hooks[index], (value) => { hooks[index] = typeof value === 'function' ? value(hooks[index]) : value; }]; },
@@ -88,6 +89,11 @@ function harness({ failFirst = false, delayedSession = false, refused = false, w
   const button = (label) => nodes(render()).find((n) => n.type === 'button' && text(n).includes(label));
   return { clients, requests, window, navigator, button, ringback, text: () => text(render()),
     elements: () => nodes(render()),
+    fireFarewell: () => {
+      const entry = [...timeouts].find(([, t]) => t.ms === 1200);
+      if (!entry) return false;
+      clear(entry[0]); entry[1].fn(); return true;
+    },
     fireIdle: () => { const [id, timer] = [...timeouts].find(([, t]) => t.ms === 60000); clear(id); timer.fn(); },
     completeSession: () => sessionResolve({ ok: true, json: async () => ({ conversationId: 'late', sessionToken: 'late-token' }) }),
     dispose: () => timers.forEach(clear),
@@ -333,5 +339,73 @@ test('floating call explains why it ended after a quiet minute', async () => {
     bot.onBotLlmStopped(); bot.onBotStoppedSpeaking();
     h.fireIdle(); await settle();
     assert.match(h.text(), /Call ended.*We didn’t hear you for a minute/);
+  } finally { h.dispose(); }
+});
+
+test('a farewell waits for playback and releases the call once', async () => {
+  const h = harness();
+  try {
+    h.button('Start talking').props.onClick(); await settle();
+    const c = h.clients[0].callbacks;
+    c.onServerMessage({type:'farewell-pending'});
+    c.onServerMessage({type:'farewell-pending'});
+    c.onBotLlmStarted(); c.onBotStartedSpeaking(); c.onBotLlmStopped();
+    assert.equal(h.fireFarewell(), false);
+    c.onBotStoppedSpeaking();
+    assert.equal(h.fireFarewell(), true);
+    await settle();
+    assert.equal(h.requests.filter(r => r.body.reason === 'caller_goodbye').length, 1);
+    assert.equal(h.clients.length, 1);
+    assert.match(h.text(), /Conversation ended/);
+  } finally { h.dispose(); }
+});
+
+test('continuing after goodbye cancels the hangup, including during the grace period', async () => {
+  const h = harness();
+  try {
+    h.button('Start talking').props.onClick(); await settle();
+    const c = h.clients[0].callbacks;
+    for (const utterance of ['Thanks!', 'What if I say goodbye?', 'Goodbye, actually wait']) {
+      c.onUserTranscript({text:utterance,final:true});
+      c.onBotLlmStarted(); c.onBotStartedSpeaking(); c.onBotStoppedSpeaking(); c.onBotLlmStopped();
+      assert.equal(h.fireFarewell(), false);
+    }
+    c.onUserTranscript({text:'Okay, goodbye.',final:true});
+    c.onBotLlmStarted(); c.onBotStartedSpeaking(); c.onBotStoppedSpeaking(); c.onBotLlmStopped();
+    c.onUserStartedSpeaking();
+    assert.equal(h.fireFarewell(), false);
+    c.onServerMessage({type:'farewell-pending'});
+    c.onBotLlmStarted(); c.onBotStartedSpeaking(); c.onUserStartedSpeaking();
+    c.onBotStoppedSpeaking(); c.onBotLlmStopped();
+    assert.equal(h.fireFarewell(), false);
+    assert.ok(!h.requests.some(r=>r.url.endsWith('/end')));
+  } finally { h.dispose(); }
+});
+
+for (const [niche, words] of [['roofers',['Okay,','goodbye.']], ['sky-global-holidays',['مع السلامة']], ['sadia-khan-salon',['اللہ حافظ']]]) {
+  test(niche + ' closes on a complete sign-off even without the tool event', async () => {
+    const h = harness({niche});
+    try {
+      h.button('Start talking').props.onClick(); await settle();
+      const c = h.clients[0].callbacks;
+      c.onUserStartedSpeaking(); c.onUserStoppedSpeaking();
+      for (const text of words) c.onUserTranscript({final:true,text});
+      c.onBotLlmStarted(); c.onBotStartedSpeaking(); c.onBotLlmStopped();
+      assert.equal(h.fireFarewell(), false);
+      c.onBotStoppedSpeaking();
+      assert.equal(h.fireFarewell(), true);
+      await settle();
+      assert.equal(h.requests.filter(r => r.body.reason === 'caller_goodbye').length, 1);
+    } finally { h.dispose(); }
+  });
+}
+
+test('leaving the page releases a live demo session only once', async () => {
+  const h=harness({niche:'roofers'});
+  try {
+    h.button('Start talking').props.onClick(); await settle();
+    h.window.dispatchEvent(new Event('pagehide')); await settle();
+    assert.equal(h.requests.filter(r => r.body.reason === 'page_closed').length, 1);
+    assert.equal(h.clients.length, 1);
   } finally { h.dispose(); }
 });

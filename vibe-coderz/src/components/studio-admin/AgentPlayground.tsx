@@ -35,7 +35,7 @@ async function request(path: string, body?: unknown) {
 export function AgentPlayground() {
   const [state, setState] = useState<State | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState("load");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -44,13 +44,25 @@ export function AgentPlayground() {
   const audioUrl = useRef("");
   const upload = useRef<HTMLInputElement>(null);
 
-  async function load() {
-    setBusy("load"); setError("");
-    try { const data = await request("agent"); setState(data); setConfig(data.draft); }
-    catch (cause) { setError((cause as Error).message); }
-    finally { setBusy(""); }
+  function load(signal?: AbortSignal) {
+    return request("agent").then((data) => {
+      if (signal?.aborted) return;
+      setState(data);
+      setConfig(data.draft);
+    }).catch((cause: Error) => {
+      if (!signal?.aborted) setError(cause.message);
+    }).finally(() => {
+      if (!signal?.aborted) setBusy("");
+    });
   }
-  useEffect(() => { void load(); return () => { if (audioUrl.current) URL.revokeObjectURL(audioUrl.current); }; }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+      if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+    };
+  }, []);
 
   function clearPreview() {
     if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
@@ -102,7 +114,7 @@ export function AgentPlayground() {
     finally { setBusy(""); if (upload.current) upload.current.value = ""; }
   }
 
-  if (!state || !config) return <main className={styles.shell}><Link href="/studio-admin">← Back to dashboard</Link><h1>Agent playground</h1><p role="status">{error || "Loading your agent…"}</p>{error && <button onClick={() => void load()}>Retry</button>}</main>;
+  if (!state || !config) return <main className={styles.shell}><Link href="/studio-admin">← Back to dashboard</Link><h1>Agent playground</h1><p role="status">{error || "Loading your agent…"}</p>{error && <button onClick={() => { setBusy("load"); setError(""); void load(); }}>Retry</button>}</main>;
   const differs = JSON.stringify(config) !== JSON.stringify(state.published);
   const unsaved = JSON.stringify(config) !== JSON.stringify(state.draft);
   return <main className={styles.shell}>
@@ -112,7 +124,7 @@ export function AgentPlayground() {
     </header>
     <div className={styles.toolbar}>
       <span>{unsaved ? "Unsaved edits" : differs ? "Saved draft · unpublished" : "Matches published settings"} <small> / version {state.version}</small></span>
-      <div><button disabled={!!busy} onClick={() => void load()}>Reload</button><button disabled={!!busy} onClick={() => void save(false)}><Save size={15} />{busy === "save" ? "Saving…" : "Save draft"}</button><button className={styles.primary} disabled={!!busy || !differs} onClick={() => void save(true)}><Check size={16} />{busy === "publish" ? "Publishing…" : "Publish for new calls"}</button></div>
+      <div><button disabled={!!busy} onClick={() => { setBusy("load"); setError(""); void load(); }}>Reload</button><button disabled={!!busy} onClick={() => void save(false)}><Save size={15} />{busy === "save" ? "Saving…" : "Save draft"}</button><button className={styles.primary} disabled={!!busy || !differs} onClick={() => void save(true)}><Check size={16} />{busy === "publish" ? "Publishing…" : "Publish for new calls"}</button></div>
     </div>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
@@ -130,9 +142,9 @@ export function AgentPlayground() {
         </section>
         <section className={styles.card}><div className={styles.sectionTitle}><span>02</span><div><h2>Identity & script</h2><p>Reusable variables, with the core rules kept in place.</p></div><FileCode2 size={22} /></div>
           <div className={styles.grid}><label>Spoken business name<input maxLength={100} value={config.company_name} onChange={(e) => edit("company_name", e.target.value)} /></label><label>Pronunciation<input maxLength={100} value={config.pronunciation} onChange={(e) => edit("pronunciation", e.target.value)} /></label></div>
-          <label>Opening message<textarea maxLength={1200} rows={4} value={config.opener} onChange={(e) => edit("opener", e.target.value)} /></label>
+          <label>Custom greeting (optional)<textarea placeholder="Leave blank for a fresh greeting from Sarah on each call." maxLength={1200} rows={4} value={config.opener} onChange={(e) => edit("opener", e.target.value)} /></label>
           <p className={styles.hint}>Variables: <code>{"{{company_name}}"}</code> and <code>{"{{pronunciation}}"}</code>. The welcome is still spoken only once per conversation.</p>
-          <label>Conversation flow<textarea maxLength={5000} rows={7} value={config.conversation_flow} onChange={(e) => edit("conversation_flow", e.target.value)} placeholder="Leave empty to keep the existing qualification script. Or describe how to discover needs and invite a consultation." /></label>
+          <label>Conversation flow<textarea maxLength={5000} rows={7} value={config.conversation_flow} onChange={(e) => edit("conversation_flow", e.target.value)} placeholder="Leave empty for a conversational response to the caller. Or describe how to discover needs and invite a consultation." /></label>
           <label>Additional approved business facts<textarea maxLength={5000} rows={5} value={config.business_facts} onChange={(e) => edit("business_facts", e.target.value)} placeholder="Verified facts the agent may use. Do not include passwords or API keys." /></label>
           <p className={styles.hint}>Service scope remains AI voice agents and custom CRM. Booking confirmation, tool handlers, closing behaviour, privacy and interruption handling stay managed by the application.</p>
         </section>

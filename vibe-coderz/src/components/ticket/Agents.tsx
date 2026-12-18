@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Scissors, Warehouse, Wrench } from "lucide-react";
+import { House, Scissors, Warehouse, Wrench } from "lucide-react";
 import { VoiceAssistant } from "../studio/VoiceAssistant";
 import { industries } from "@/data/industries";
 import { nicheDemos } from "@/lib/niche-demos";
 import s from "./Agents.module.css";
 
-const icons = { "heating-plumbing": Wrench, "garage-doors": Warehouse, salons: Scissors };
+const icons = { roofers: House, "heating-plumbing": Wrench, "garage-doors": Warehouse, salons: Scissors };
 const agents = industries.map((trade) => ({
+  slug: trade.slug,
   niche: trade.demo,
   Icon: icons[trade.demo],
   name: trade.name,
@@ -40,6 +41,7 @@ export function Agents() {
           </div>
           <VoiceAssistant key={agent.name} niche={agent.niche} title={agent.title} prompt={agent.prompt} inline />
         </div>
+        <p><Link href={`/ai-receptionist/${agent.slug}`}>How it works for {agent.name.toLowerCase()}</Link></p>
         <p>We save the text of the call. <Link href="/privacy">Privacy</Link></p>
       </div>
     </section>

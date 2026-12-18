@@ -23,10 +23,28 @@ ACCENTS = {
 }
 
 
+LIVE_MODEL = 'gemini-4-live'
+LEGACY_OPENER = 'Hi, thanks for visiting {{company_name}}. How can I help with your\nbusiness today?'
+
+
+def resolve_model(value):
+    # Old deployment secrets and persisted drafts/snapshots can still pin 3.8.
+    return LIVE_MODEL if value == 'gemini-3.8-live' else value
+
+
 def models():
-    # Additional models need operator approval and compatibility testing first.
-    return list(dict.fromkeys([os.getenv('GEMINI_LIVE_MODEL', 'gemini-3.8-live'),
-                              *filter(None, os.getenv('AGENT_ALLOWED_MODELS', '').split(','))]))
+    primary = os.getenv('GEMINI_LIVE_MODEL') or LIVE_MODEL
+    extra = os.getenv('AGENT_ALLOWED_MODELS', '').split(',')
+    return list(dict.fromkeys(resolve_model(m.strip()) for m in [primary, *extra] if m.strip()))
+
+
+def saved_config(payload):
+    config = json.loads(payload)
+    if 'model' in config:
+        config['model'] = resolve_model(config['model'])
+    if config.get('opener') == LEGACY_OPENER:
+        config['opener'] = ''
+    return config
 
 
 class AgentConfig(BaseModel):
@@ -38,7 +56,7 @@ class AgentConfig(BaseModel):
     voice: str = Field(default_factory=lambda: os.getenv('GEMINI_VOICE', 'Sulafat'))
     accent: Literal['cardiff', 'british', 'american', 'australian', 'custom'] = 'cardiff'
     custom_accent: str = Field(default='', max_length=500)
-    opener: str = Field(default='Hi, thanks for visiting {{company_name}}. How can I help with your\nbusiness today?', min_length=1, max_length=1200)
+    opener: str = Field(default='', max_length=1200)
     # Empty fields inherit the existing script verbatim.
     conversation_flow: str = Field(default='', max_length=5000)
     business_facts: str = Field(default='', max_length=5000)
@@ -117,9 +135,9 @@ def state():
     with store.SessionLocal() as db:
         row = db.get(AgentSettings, 1)
         revisions = db.scalars(select(AgentRevision).order_by(AgentRevision.id.desc()).limit(30)).all()
-        return {'version': row.version, 'draft': json.loads(row.draft), 'published': json.loads(row.published),
+        return {'version': row.version, 'draft': saved_config(row.draft), 'published': saved_config(row.published),
                 'revisions': [{'id': r.id, 'author': r.author, 'created_at': r.created_at,
-                               'config': json.loads(r.config)} for r in revisions]}
+                               'config': saved_config(r.config)} for r in revisions]}
 
 
 def change(config: AgentConfig, version: int, publish: bool, author: str):
@@ -142,7 +160,7 @@ def for_conversation(conversation_id: str, *, initial_config: AgentConfig | None
     with store.SessionLocal() as db:
         snapshot = db.get(ConversationConfig, conversation_id)
         if snapshot:
-            return AgentConfig.model_validate_json(snapshot.config)
+            return AgentConfig.model_validate(saved_config(snapshot.config))
         row = db.get(AgentSettings, 1)
         payload = initial_config.model_dump_json() if initial_config else row.published
         db.add(ConversationConfig(conversation_id=conversation_id, config=payload))
@@ -151,4 +169,4 @@ def for_conversation(conversation_id: str, *, initial_config: AgentConfig | None
         except IntegrityError:
             db.rollback()
             payload = db.get(ConversationConfig, conversation_id).config
-        return AgentConfig.model_validate_json(payload)
+        return AgentConfig.model_validate(saved_config(payload))

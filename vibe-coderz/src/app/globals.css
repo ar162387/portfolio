@@ -148,7 +148,7 @@ img {
 /* Arial sized like Mona, so nothing moves when the real font arrives. */
 @font-face{font-family:MonaStand;src:local("Arial"),local("Helvetica"),local("Roboto"),local("Liberation Sans");size-adjust:106%;ascent-override:103%;descent-override:30%;line-gap-override:0%}
 @font-face{font-family:Mona;src:url(/fonts/mona-sans-latin-variable.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
-html{scroll-padding-top:18px;scroll-behavior:auto}
+html{scroll-padding-top:96px;scroll-behavior:auto}
 .ticket-site{--ink:#171611;--paper:#fffdf5;--line:#c3bfb2;--ticket:#ffdf3c;--sky:#badcff;--mint:#b9f4cf;--pink:#ffd2e5;--orange:#a53612;--muted:#534f45;--face:#fff;--surface-raised:var(--paper);background:var(--paper);color:var(--ink);font:500 clamp(17px,1.3vw,20px)/1.45 Mona,MonaStand,Arial,sans-serif;letter-spacing:-.022em}
 [data-theme=dark] .ticket-site{--ink:#fffdf5;--paper:#171611;--line:#625e53;--ticket:#403603;--sky:#132f4c;--mint:#0d3723;--pink:#441d31;--orange:#ffbd87;--muted:#d7d2c3;--face:#12110c}
 .ticket-site p{line-height:1.5}
@@ -158,8 +158,12 @@ html{scroll-padding-top:18px;scroll-behavior:auto}
 .press,.mast div,.mast a,.tail nav,.settings,.theme-switch,.signature,.cookie-banner{display:flex;align-items:center;gap:10px}
 .press,.mast .press{display:inline-flex;justify-content:center;background:var(--ink);color:var(--paper);border-radius:40px;padding:12px 23px;min-height:48px;font-size:17px;letter-spacing:-.03em;font-weight:660;transition:transform .18s}
 .press:hover{transform:translateY(-3px)}.press:active{transform:translateY(2px)}
-.mast{display:flex;align-items:center;justify-content:space-between;padding:24px 3.5vw;position:relative;z-index:5;font-weight:640}
-.mast.over{position:absolute;inset:0 0 auto}
+.mast{display:flex;align-items:center;justify-content:space-between;padding:18px 3.5vw;position:sticky;top:0;z-index:40;font-weight:640}
+.mast.over{position:fixed;inset:0 0 auto}
+/* No colour of its own: the page behind is only blurred, a little at the lower edge and more towards the top. */
+.haze{position:absolute;inset:0 0 -64px;z-index:-1;pointer-events:none}
+.haze i{position:absolute;inset:0;-webkit-backdrop-filter:blur(var(--b));backdrop-filter:blur(var(--b));-webkit-mask-image:linear-gradient(#000 var(--from),transparent var(--to));mask-image:linear-gradient(#000 var(--from),transparent var(--to))}
+.haze i:nth-child(1){--b:1px;--from:80%;--to:100%}.haze i:nth-child(2){--b:2px;--from:68%;--to:90%}.haze i:nth-child(3){--b:5px;--from:55%;--to:78%}.haze i:nth-child(4){--b:10px;--from:46%;--to:66%}.haze i:nth-child(5){--b:20px;--from:38%;--to:56%}.haze i:nth-child(6){--b:34px;--from:8%;--to:46%}
 .mast div{gap:26px}.mast a,.settings button{min-height:44px}.signature{font-size:clamp(22px,2.2vw,40px);font-weight:840;letter-spacing:-.05em;gap:.28em}
 .theme-switch button{border-radius:50%;display:grid;place-items:center;width:44px}.theme-switch button[aria-checked=true]{background:var(--ink);color:var(--paper)}
 .theme-switch-thumb{display:none}.settings,.tail nav{flex-wrap:wrap;gap:14px 28px}
@@ -179,10 +183,10 @@ body:has(dialog:modal){overflow:hidden}
 @media(max-width:1199px){.tail>strong{font-size:10.6vw}}
 @media(max-width:899px){.tail{padding-bottom:0}.tail>strong{margin:25px 0;text-align:center;font-size:16vw}}
 @media(max-width:699px){.mast{padding:14px 16px}.mast div{gap:10px}.mast .press{font-size:15px;min-height:44px;padding:10px 13px;gap:6px}.mast div>a{font-size:15px}.mast .menu-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.sheet{padding-inline:18px}.tail nav{gap:10px 16px}.settings{gap:12px 18px}}
-@media(max-width:359px){.mast div>a{display:none}}
+@media(max-width:359px){.mast{padding-inline:12px}.mast .signature{font-size:19px}.mast div>a{font-size:14px}}
 @media print{.cookie-banner,.mast,.tail,.skip-link{display:none}}
 .talk,.evidence>div{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5vw}
-.talk p{font-size:clamp(20px,2vw,32px);margin-block:24px;max-width:29ch}
+.talk>div p{font-size:clamp(20px,2vw,32px);margin-block:24px;max-width:29ch}
 .talk small,.evidence small{display:block;font-size:16px;color:var(--muted)}
 .talk a,.actions>a:first-child{text-decoration:underline;text-underline-offset:4px}
 .ticket-site :is(.talk,article)>dialog{background:var(--paper);border:2px solid var(--ink);box-shadow:8px 8px 0 var(--ink);border-radius:18px;margin:0;width:calc(100% - 8px)}
@@ -192,7 +196,7 @@ body:has(dialog:modal){overflow:hidden}
 .evidence>div{margin-top:3vw}.evidence figure{min-width:0}.evidence figure>a{border:2px solid;border-radius:16px}
 .evidence figcaption{margin-top:20px;font-size:clamp(22px,2vw,36px);font-weight:640}
 .evidence small{font-weight:500;margin-top:6px}
-@media(max-width:699px){.talk,.evidence>div{grid-template-columns:100%;gap:30px}.actions{margin-top:18px;font-size:16px}.actions .press{font-size:16px}.talk p{margin-block:14px}.evidence>div{margin-top:24px}}
+@media(max-width:699px){.talk,.evidence>div{grid-template-columns:100%;gap:30px}.actions{margin-top:18px;font-size:16px}.actions .press{font-size:16px}.talk>div p{margin-block:14px}.evidence>div{margin-top:24px}}
 .lead .title{max-width:18ch;font-size:clamp(42px,7vw,116px);margin-block:32px}
 .lead p,.guide p,.guide li,.catalogue p{font-size:clamp(20px,2vw,32px);letter-spacing:-.035em}
 .lead a,.guide a:not(.press),.talk nav a{text-decoration:underline;text-underline-offset:4px}

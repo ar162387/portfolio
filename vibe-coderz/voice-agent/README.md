@@ -47,8 +47,9 @@ environment values; production rendering also needs them at build time.
 
 ## Behaviour
 
-- The proxy supplies approved facts directly from `src/data/studio.ts`, so service
-  content is not duplicated. It discards client-supplied business instructions.
+- The proxy builds the studio reference from the public offers, visible projects,
+  team, process and FAQ in `src/data`. It discards client-supplied business instructions.
+  The short reference travels with each offer. No extra lookup is needed during speech.
 - The backend holds active model context in memory and writes text turns and structured
   lead milestones to the dashboard database. The website does not store raw audio.
 - Audio and conversation data go to Google. Google's free-tier data-use terms
@@ -56,10 +57,10 @@ environment values; production rendering also needs them at build time.
 - Backend HTTP calls require the private shared token. Browser signaling is
   same-origin. No Google key or shared token appears in client code.
 - Prototype limits: two concurrent sessions, ten starts per minute globally,
-  60 seconds of visitor silence, and a five-minute maximum session duration.
+  60 seconds of visitor silence, and a default 14-minute maximum session duration.
   After 60 seconds of silence following an agent turn, the website plays one closing
   message and ends the connection.
-  The server also enforces the five-minute maximum, releases unconnected sessions
+  The server also enforces the configured maximum, releases unconnected sessions
   after 20 seconds, and releases lost clients after 15 seconds. Database failures
   cannot retain a session slot. Authenticated health reports session/pending counts.
 - The server health endpoint checks configuration, not Google quota/model access.
@@ -68,20 +69,33 @@ environment values; production rendering also needs them at build time.
   input is sent through the authenticated HTTP input endpoint and injected into the live provider and receives the same native
   audio voice response as speech. There is no separate text-only model or automatic
   text fallback. Microphone selection and a separate assistant-audio mute are available.
-- Production voice defaults to `gemini-3.8-live`. If that Live session fails, the
+- Production voice defaults to `gemini-4-live`. If that Live session fails, the
   coordinator makes one voice-to-voice recovery attempt with the same model, published
   voice, prompt, tools, and saved conversation history, including labelled interrupted replies. It never changes a voice
   call into text or swaps the visitor to a different speaking persona.
-- The scripted opening is claimed atomically at client readiness. Failed pre-ready
+- Sarah generates a short greeting when the custom greeting field is empty.
+  A custom greeting overrides this, and niche demos keep their own openings.
+  The opening is claimed atomically at client readiness. Failed pre-ready
   handshakes preserve eligibility. Reconnects, duplicate ready events, concurrent
   attempts, and an already-started typed conversation cannot
   replay it. Interrupted assistant turns remain distinct from completed turns.
+- Session creation and transport loading run in parallel. The first attempt
+  sends ICE candidates as they arrive. After a stalled handshake, the fallback
+  gathers relay candidates first. Closing a tab or switching demos releases the session.
+- On a clear sign-off, `request_end_call` arms the browser for a farewell.
+  The browser waits for generation and playback to finish, then allows 1.2 seconds
+  for an interruption before ending the session. Speech or new text cancels it.
+  A standalone goodbye can also arm it if the model skips the tool. A 15-second
+  fallback handles a missing farewell while the assistant is silent.
 - Model text appears as it streams. Playback-aligned Pipecat `bot-tts-text` events
   advance the spoken highlight. Gemini Live supplies transcript chunks, not precise
   per-word timestamps; this is chunk-level highlighting, not word alignment.
   A cascaded text LLM + timestamp-capable TTS pipeline would be needed for the latter.
-- Local Silero speech-stop detection uses an explicit 0.6-second window. Affective
-  dialogue is disabled for the reliability baseline. The UI
+- Silero detects speech after roughly 96 ms and retains 350 ms of audio before
+  the start signal to preserve short words. After a 450 ms pause Smart Turn v3
+  assesses whether the speaker finished, with a 1.6 second silence limit on the
+  studio line and 1.8 seconds on demos. Gemini 4 Live does not support
+  the legacy affective dialog option. The UI
   immediately shows listening/transcribing feedback; Gemini Live still supplies the
   authoritative user transcript, so the final text can arrive after the voice turn.
 - A Gemini `1007` audio-configuration rejection permanently ends that provider session.

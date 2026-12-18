@@ -164,6 +164,22 @@ stories["routing-garage-doors"] = {
     [CircleAlert, "“It’s stuck open and I can’t lock up.”", "Emergency", "Marked urgent"],
   ],
 };
+stories["routing-roofers"] = {
+  ...stories.routing,
+  source: ["Roofing calls", "A quote, an inspection or an active leak"],
+  paths: [
+    [MessageCircle, "“Do you replace flat roofs?”", "Quote", "Scope noted"],
+    [Clock, "“Can you inspect the tiles on Friday?”", "Visit", "Waiting for your OK"],
+    [CircleAlert, "“Water’s still coming in upstairs.”", "Leak", "Flagged for review"],
+  ],
+  say: [
+    "Three callers need different things.",
+    "The receptionist checks for immediate danger first.",
+    "It takes details for a flat roof quote.",
+    "It notes a preferred inspection time for you to confirm.",
+    "It flags an active leak without promising an arrival time.",
+  ],
+};
 stories["routing-salons"] = {
   ...stories.routing,
   source: ["Incoming calls", "A question, a booking or a change"],
