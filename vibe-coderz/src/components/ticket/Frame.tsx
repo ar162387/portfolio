@@ -22,6 +22,7 @@ export function Frame({children}:{children:ReactNode}){
  useEffect(()=>{document.documentElement.dataset.motion=on?"on":"off"},[on])
  const home=path==="/"
  if(/^\/(studio-admin|resume|fish|demo)(\/|$)/.test(path)||isNicheKey(path.slice(1)))return <><main id="main">{children}</main><Analytics/></>
+ if(home)return <><main id="main">{children}</main><VoiceAssistant/><Analytics/></>
  return <div className="ticket-site">
  <Loader/>
  <header className={'mast '+(home?'over':'')}>
