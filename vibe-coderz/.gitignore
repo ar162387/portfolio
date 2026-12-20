@@ -48,3 +48,7 @@ voice-agent/voice_agent.db-*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# redesign homepage generated at build
+/public/redesign-home.html
+/public/redesign-assets/

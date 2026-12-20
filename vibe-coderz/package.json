@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prebuild": "node scripts/build-redesign.mjs",
+    "predev": "node scripts/build-redesign.mjs"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
