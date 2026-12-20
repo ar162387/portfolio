@@ -548,16 +548,19 @@ Vibecoderzz
 <div class="m-about-desc is-active">
 <p class="m-about-role">Co-founder and CEO</p>
 <p class="m-about-text">Rana leads Vibecoderzz and sets the direction: websites, business software, apps and AI, built as one thing that works together.</p>
+<p class="m-about-contact">Email Rana: <a href="mailto:founder@vibecoderzz.com">founder@vibecoderzz.com</a><br>Pakistan / WhatsApp: <a href="https://wa.me/923029309083" target="_blank" rel="noopener">+92 302 9309083</a></p>
 <p class="m-about-action"><span class="m-about-talk">Talk to him: direction and launch.</span></p>
 </div>
 <div class="m-about-desc" aria-hidden="true">
 <p class="m-about-role">Co-founder and COO</p>
 <p class="m-about-text">Shah runs the day to day at Vibecoderzz, from your first question to launch. You talk directly to him, not through a sales team.</p>
+<p class="m-about-contact">Email Shah: <a href="mailto:ar162387@gmail.com" tabindex="-1">ar162387@gmail.com</a><br>Pakistan / WhatsApp: <a href="https://wa.me/923246882889" target="_blank" rel="noopener" tabindex="-1">+92 324 6882889</a></p>
 <p class="m-about-action"><span class="m-about-talk">Talk to him: first question to launch.</span></p>
 </div>
 <div class="m-about-desc" aria-hidden="true">
 <p class="m-about-role">Director, Business Development &amp; Partnerships</p>
 <p class="m-about-text">Ali is often the first person you speak to. He listens to how your business runs today, on paper, in a notebook or in a spreadsheet.</p>
+<p class="m-about-contact">Email Ali: <a href="mailto:rjharry07@gmail.com" tabindex="-1">rjharry07@gmail.com</a></p>
 <p class="m-about-action"><a class="m-about-visit" href="https://ali-haider-bd.vercel.app/" target="_blank" rel="noopener" tabindex="-1">Visit Portfolio <span aria-hidden="true">&#8599;</span></a></p>
 </div>
 </div>
@@ -2028,6 +2031,8 @@ window.addEventListener("resize",syncArrows,{passive:true});
   .m-about-text{margin:6px 0 0;font-size:15.5px;line-height:1.45;color:var(--mode-soft)}
   .m-about-action{display:flex;align-items:center;height:48px;margin:12px 0 0}
   .m-about-talk{font-size:14px;font-weight:600;color:var(--mode-muted)}
+   .m-about-contact{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--mode-soft)}
+   .m-about-contact a{color:var(--mode-ink);font-weight:650;text-underline-offset:3px}
   .m-about-visit{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 23px;border-radius:999px;background:var(--mode-ink);color:var(--mode-bg);font-size:16px;font-weight:660;letter-spacing:-.02em;text-decoration:none}
   .m-about-visit:focus-visible{outline:3px solid var(--mode-focus);outline-offset:3px}
 }
@@ -2082,6 +2087,9 @@ function show(i){
     el.classList.toggle("is-active",j===index);
     if(j===index)el.removeAttribute("aria-hidden");
     else el.setAttribute("aria-hidden","true");
+    el.querySelectorAll(".m-about-contact a").forEach(function(a){
+      a.setAttribute("tabindex",j===index?"0":"-1");
+    });
   });
   if(visit)visit.setAttribute("tabindex",index===2?"0":"-1");
   if(count)count.textContent="0"+(index+1)+" / 03";
